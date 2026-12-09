@@ -1,0 +1,161 @@
+@model FacilityDetailsViewModel
+@{
+    ViewData["Title"] = Model.FacilityName;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng cơ sở">
+    <a asp-action="Index">← Cơ sở của tôi</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>@Model.FacilityName</h1>
+        <p class="owner-code">@Model.FacilityCode</p>
+    </div>
+    <partial name="_FacilityStatus" model="Model.Status" />
+</header>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<div class="owner-details">
+    <form asp-action="UpdateProfile" asp-route-facilityId="@Model.FacilityId" method="post"
+          class="owner-panel owner-profile">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+        <section class="owner-form-section" aria-labelledby="profile-heading">
+            <h2 id="profile-heading">Hồ sơ cơ sở</h2>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Profile.FacilityName" class="form-label"></label>
+                    <input asp-for="Profile.FacilityName" class="form-control" />
+                    <span asp-validation-for="Profile.FacilityName" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Profile.Description" class="form-label"></label>
+                    <textarea asp-for="Profile.Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Profile.Description" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Profile.Address" class="form-label"></label>
+                    <input asp-for="Profile.Address" class="form-control" />
+                    <span asp-validation-for="Profile.Address" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.Province" class="form-label"></label>
+                    <input asp-for="Profile.Province" class="form-control" />
+                    <span asp-validation-for="Profile.Province" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.Ward" class="form-label"></label>
+                    <input asp-for="Profile.Ward" class="form-control" />
+                    <span asp-validation-for="Profile.Ward" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.PhoneNumber" class="form-label"></label>
+                    <input asp-for="Profile.PhoneNumber" type="tel" class="form-control" />
+                    <span asp-validation-for="Profile.PhoneNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.Email" class="form-label"></label>
+                    <input asp-for="Profile.Email" type="email" class="form-control" />
+                    <span asp-validation-for="Profile.Email" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Profile.CoverImageUrl" class="form-label"></label>
+                    <input asp-for="Profile.CoverImageUrl" type="url" class="form-control" />
+                    <span asp-validation-for="Profile.CoverImageUrl" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="owner-form-section" aria-labelledby="hours-heading">
+            <h2 id="hours-heading">Giờ hoạt động</h2>
+            <p class="owner-form-note">Các giờ bên dưới theo giờ Việt Nam.</p>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Profile.OpeningTime" class="form-label"></label>
+                    <input asp-for="Profile.OpeningTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control" />
+                    <span asp-validation-for="Profile.OpeningTime" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.ClosingTime" class="form-label"></label>
+                    <input asp-for="Profile.ClosingTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control" />
+                    <span asp-validation-for="Profile.ClosingTime" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="owner-form-section" aria-labelledby="bank-heading">
+            <h2 id="bank-heading">Tài khoản nhận tiền</h2>
+            <p class="owner-form-note">Điền đủ ba trường nếu cơ sở nhận chuyển khoản.</p>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Profile.BankName" class="form-label"></label>
+                    <input asp-for="Profile.BankName" class="form-control" />
+                    <span asp-validation-for="Profile.BankName" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Profile.BankAccountNumber" class="form-label"></label>
+                    <input asp-for="Profile.BankAccountNumber" class="form-control" />
+                    <span asp-validation-for="Profile.BankAccountNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Profile.BankAccountName" class="form-label"></label>
+                    <input asp-for="Profile.BankAccountName" class="form-control" />
+                    <span asp-validation-for="Profile.BankAccountName" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+
+        <div class="owner-form-actions">
+            <button type="submit" class="btn owner-button-primary">Lưu hồ sơ</button>
+            <a asp-action="Index" class="btn owner-button-secondary">Quay lại</a>
+        </div>
+    </form>
+
+    <aside class="owner-sidebar">
+        <section class="owner-panel owner-sales" aria-labelledby="sales-heading">
+            <h2 id="sales-heading">Mở bán</h2>
+            @if (TempData["SalesError"] is string salesError)
+            {
+                <div class="alert alert-danger" role="alert">@salesError</div>
+            }
+
+            @switch (Model.Status)
+            {
+                case FacilityStatus.Suspended:
+                    <p class="owner-form-note">Chỉ quản trị viên có quyền khôi phục cơ sở đang bị đình chỉ.</p>
+                    <p class="owner-suspension"><strong>Lý do đình chỉ</strong><br />@Model.SuspensionReason</p>
+                    break;
+                case FacilityStatus.Active:
+                    <form asp-action="CloseSales" asp-route-facilityId="@Model.FacilityId" method="post">
+                        <button type="submit" class="btn owner-button-secondary">Ngừng mở bán</button>
+                    </form>
+                    break;
+                case FacilityStatus.Approved:
+                case FacilityStatus.Inactive:
+                    @if (!Model.HasSellableCourt)
+                    {
+                        <p class="owner-form-note">Cần ít nhất một sân đang hoạt động có giá cơ bản lớn hơn 0.</p>
+                    }
+                    <form asp-action="OpenSales" asp-route-facilityId="@Model.FacilityId" method="post">
+                        <button type="submit" class="btn owner-button-primary" disabled="@(!Model.HasSellableCourt)">Mở bán cơ sở</button>
+                    </form>
+                    break;
+            }
+        </section>
+
+        @if (Model.CoverImageUrl is not null)
+        {
+            <figure class="owner-panel owner-cover">
+                <img src="@Model.CoverImageUrl" alt="Ảnh bìa @Model.FacilityName" loading="lazy" referrerpolicy="no-referrer" />
+            </figure>
+        }
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

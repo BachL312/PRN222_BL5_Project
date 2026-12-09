@@ -1,0 +1,12 @@
+@model string
+@{
+    var (label, style) = Model switch
+    {
+        FacilityStatus.Approved => ("Đã duyệt", "is-approved"),
+        FacilityStatus.Active => ("Đang mở bán", "is-active"),
+        FacilityStatus.Inactive => ("Đã ngừng mở bán", "is-inactive"),
+        FacilityStatus.Suspended => ("Bị đình chỉ", "is-suspended"),
+        _ => ("Chưa xác định", "is-inactive")
+    };
+}
+<span class="owner-status @style">@label</span>

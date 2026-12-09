@@ -1,0 +1,54 @@
+@model IReadOnlyList<FacilityListItemViewModel>
+@{
+    ViewData["Title"] = "Cơ sở của tôi";
+}
+
+<header class="owner-page-header">
+    <h1>Cơ sở của tôi</h1>
+</header>
+
+<section class="owner-panel">
+    @if (Model.Count == 0)
+    {
+        <div class="owner-empty">
+            <h2>Bạn chưa có cơ sở</h2>
+            <p>Cơ sở sẽ xuất hiện tại đây sau khi hồ sơ của bạn được duyệt.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <caption class="visually-hidden">Danh sách cơ sở bạn quản lý</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Cơ sở</th>
+                        <th scope="col">Địa chỉ</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var facility in Model)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <span class="owner-facility-name">@facility.FacilityName</span>
+                                <span class="owner-code">@facility.FacilityCode</span>
+                            </th>
+                            <td>
+                                @facility.Address
+                                <span class="owner-location">@facility.Ward, @facility.Province</span>
+                            </td>
+                            <td><partial name="_FacilityStatus" model="facility.Status" /></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-facilityId="@facility.FacilityId"
+                                   aria-label="Quản lý @facility.FacilityName" class="btn owner-button-secondary">Quản lý</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,218 @@
+body:has(.owner-workspace) {
+    background: #f4f7f6;
+    color: #162a26;
+}
+
+.owner-workspace {
+    --owner-ink: #162a26;
+    --owner-muted: #50645e;
+    --owner-border: #dbe5e1;
+    --owner-accent: #08634c;
+    padding-block: clamp(1.25rem, 3vw, 2.75rem) 2rem;
+}
+
+.owner-page-header {
+    margin-bottom: 1.5rem;
+}
+
+.owner-page-header h1 {
+    margin: 0;
+    color: var(--owner-ink);
+    font-size: clamp(1.75rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+
+.owner-page-header-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+}
+
+.owner-breadcrumb {
+    margin-bottom: .75rem;
+}
+
+.owner-breadcrumb a {
+    color: var(--owner-accent);
+    font-weight: 600;
+    text-underline-offset: .18em;
+}
+
+.owner-panel {
+    background: #fff;
+    border: 1px solid var(--owner-border);
+    border-radius: .9rem;
+    min-width: 0;
+}
+
+.owner-table {
+    margin-bottom: 0;
+    --bs-table-color: var(--owner-ink);
+    --bs-table-border-color: var(--owner-border);
+}
+
+.owner-table thead th {
+    background: #edf4f1;
+    color: var(--owner-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.owner-table > :not(caption) > * > * {
+    padding: 1rem 1.2rem;
+    vertical-align: middle;
+}
+
+.owner-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.owner-table .owner-facility-name {
+    display: block;
+    font-weight: 650;
+}
+
+.owner-code, .owner-location {
+    display: block;
+    color: var(--owner-muted);
+    font-size: .875rem;
+    font-weight: 400;
+    margin: .25rem 0 0;
+}
+
+.owner-status {
+    display: inline-flex;
+    width: fit-content;
+    white-space: nowrap;
+    border-radius: 2rem;
+    padding: .3rem .75rem;
+    font-size: .825rem;
+    font-weight: 650;
+}
+
+.owner-status.is-approved {
+    color: #244c69;
+    background: #e1eef8;
+}
+
+.owner-status.is-active {
+    color: #09513a;
+    background: #d8f1e5;
+}
+
+.owner-status.is-inactive {
+    color: #43514d;
+    background: #e9efec;
+}
+
+.owner-status.is-suspended {
+    color: #8f3229;
+    background: #fbe4e0;
+}
+
+.owner-button-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #08634c;
+    --bs-btn-border-color: #08634c;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #064d3b;
+    --bs-btn-hover-border-color: #064d3b;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #064d3b;
+    --bs-btn-active-border-color: #064d3b;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: #08634c;
+    --bs-btn-disabled-border-color: #08634c;
+}
+
+.owner-button-secondary {
+    --bs-btn-color: #155747;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #b5ccc3;
+    --bs-btn-hover-color: #064d3b;
+    --bs-btn-hover-bg: #eaf5f0;
+    --bs-btn-hover-border-color: #95b8ab;
+    --bs-btn-active-color: #064d3b;
+    --bs-btn-active-bg: #e0f0e9;
+    --bs-btn-active-border-color: #95b8ab;
+}
+
+.owner-details {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.owner-sidebar {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+}
+
+.owner-profile, .owner-sales, .owner-empty {
+    padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.owner-form-section h2, .owner-sales h2, .owner-empty h2 {
+    margin: 0 0 .9rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.owner-form-section + .owner-form-section, .owner-form-actions {
+    padding-top: 1.4rem;
+    margin-top: 1.4rem;
+    border-top: 1px solid var(--owner-border);
+}
+
+.owner-form-note, .owner-empty p {
+    color: var(--owner-muted);
+    font-size: .925rem;
+}
+
+.owner-empty p, .owner-suspension {
+    margin-bottom: 0;
+}
+
+.owner-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.owner-profile .form-label {
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.owner-profile .form-control {
+    border-color: #bdcbc6;
+}
+
+.owner-cover {
+    margin: 0;
+    overflow: hidden;
+}
+
+.owner-cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+@media (min-width: 992px) {
+    .owner-details {
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 18.5rem);
+        align-items: start;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .owner-sidebar {
+        grid-row: 1;
+    }
+}
