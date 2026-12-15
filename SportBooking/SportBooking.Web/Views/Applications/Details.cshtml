@@ -1,0 +1,4 @@
+@model OwnerApplication
+@{ ViewData["Title"] = "Chi tiết hồ sơ"; }
+<h1>@Model.FacilityName</h1><partial name="_ApplicationDetails" model="Model" />
+@if (Model.Status == "Rejected") { <a class="btn btn-primary" asp-action="Create" asp-route-id="@Model.ApplicationId">Bổ sung và gửi lại</a> }

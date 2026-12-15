@@ -1,0 +1,7 @@
+@model IEnumerable<Booking>
+<div class="table-wrap"><table><thead><tr><th>Mã đơn</th><th>Sân / khách</th><th>Khung giờ</th><th>Trạng thái</th><th>Tiền sân</th></tr></thead><tbody>
+@foreach (var b in Model) {
+<tr><td><a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.BookingId">@b.BookingCode</a></td><td>@b.Court.CourtName<br /><small>@b.CustomerName · @b.CustomerPhone</small></td><td>@Display.Time(b.StartDateTime)<br />@Display.Time(b.EndDateTime)</td><td><span class="badge-status">@Display.Status(b.Status)</span></td><td>@Display.Money(b.CourtAmount + b.ExtensionAmount)</td></tr>
+}
+</tbody></table></div>
+@if (!Model.Any()) { <div class="empty-state">Chưa có đơn phù hợp.</div> }

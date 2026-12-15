@@ -1,0 +1,4 @@
+@model List<AuditLog>
+@{ ViewData["Title"] = "Nhật ký thao tác"; }
+<h1>Nhật ký thao tác</h1><partial name="_AdminNav" /><form method="get" class="inline-form"><label>Thao tác<input name="actionFilter" value="@Context.Request.Query["actionFilter"]" /></label><label>Mã cơ sở<input name="facilityId" type="number" value="@Context.Request.Query["facilityId"]" /></label><button class="btn btn-primary">Tra cứu</button></form>
+<div class="table-wrap"><table><thead><tr><th>Thời điểm</th><th>Tài khoản / cơ sở</th><th>Thao tác</th><th>Đối tượng</th><th>Nội dung</th></tr></thead><tbody>@foreach (var a in Model) { <tr><td>@Display.Time(a.CreatedAt)</td><td>@a.UserId / @a.FacilityId</td><td>@a.Action</td><td>@a.EntityName #@a.EntityId</td><td>@a.NewValues</td></tr> }</tbody></table></div><p class="muted">Tối đa 300 thao tác gần nhất theo bộ lọc.</p>

@@ -1,0 +1,3 @@
+@model ProfileInput
+@{ ViewData["Title"] = "Hồ sơ cá nhân"; }
+<h1>Hồ sơ cá nhân</h1><form method="post" class="panel form-panel"><div asp-validation-summary="All" class="text-danger"></div><label>Họ tên<input asp-for="FullName" /></label><label>Số điện thoại<input asp-for="PhoneNumber" /></label><button class="btn btn-primary">Lưu hồ sơ</button><a asp-action="Password">Đổi mật khẩu</a></form>

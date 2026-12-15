@@ -1,0 +1,126 @@
+﻿SportsBookingDB  –  Tóm  tắt  yêu  cầu  hệ  thống
+Nền tảng cho phép nhiều chủ sân độc lập mở cơ sở, đăng sân và nhận đặt chỗ trực tuyến. Khách có thể đặt tại mọi cơ sở đủ điều kiện. Tiền được trả trực tiếp cho cơ sở, website ghi nhận giao dịch.
+Nguồn đặc tả dự án  Quản lý sân thể thao
+1. Vai  trò  và  phạm  vi  truy  cập
+Tác nhân Trách nhiệm
+Guest Khách chưa đăng nhập. Tìm cơ sở, xem sân, giá và lịch trống, đăng ký hoặc đăng nhập.
+Customer Đặt, cọc, xem lịch sử, hủy hoặc đổi lịch và khiếu nại với đơn của mình.
+Owner Đăng ký, cấu hình, vận hành và xem báo cáo của cơ sở mình sở hữu.
+Staff Vận hành đơn, dịch vụ và thanh toán trong cơ sở được Owner phân công.
+Admin Quản trị website, xét duyệt cơ sở, quản lý tài khoản, danh mục thể thao và khiếu nại.
+2.  Mười  ba  nhóm  nghiệp  vụ
+Mã Business Feature Tác nhân Phạm vi
+BF-01 Account and Access Management Guest và 4 vai trò Đăng ký, đăng nhập, hồ sơ và quyền.
+BF-02 Owner Registration and Facility Approval Customer, Owner, Admin Gửi hồ sơ cơ sở, theo dõi và xét duyệt.
+BF-03 Sports Facility Management Owner Hồ sơ cơ sở, giờ mở và nhận tiền.
+BF-04 Court Management Owner Sân, ảnh, trạng thái và lịch bảo trì.
+BF-05 Pricing and Booking Policy Management Owner Giá theo thời gian, cọc, giữ sân và hủy.
+BF-06 Facility Staff Management Owner Cấp tài khoản và phân công nhân viên.
+BF-07 Court Search and Booking Management Guest, Customer, Owner, Staff Tra cứu, kiểm tra lịch trống và tạo đơn.
+BF-08 Booking Operation Management Owner, Staff Check-in, gia hạn, check-out, NoShow.
+BF-09 Additional Service Management Owner, Staff Danh mục và dịch vụ dùng trong đơn.
+BF-10 Payment and Deposit Management Customer, Owner, Staff Hướng dẫn cọc, xác minh và thu phần còn lại.
+BF-11 Cancellation and Refund Management Customer, Owner, Staff Hủy, đổi lịch, tính và xác nhận hoàn tiền.
+BF-12 Facility Reporting and Statistics Owner Doanh thu, dòng tiền và hiệu suất sử dụng sân.
+BF-13 Platform Administration Admin, Customer Tài khoản, cơ sở, môn, khiếu nại và thống kê.
+3.  Luồng  chính  và  quy  tắc  nghiệp  vụ
+Xét duyệt và mở bán.  Customer hoặc Owner gửi hồ sơ (Pending). Admin duyệt hoặc từ chối kèm lý do. Khi duyệt, hệ thống cấp quyền Owner nếu cần, tạo cơ sở và chính sách mặc định trong cùng giao dịch. Hồ sơ đi qua Pending, Approved hoặc Rejected. Cơ sở đi qua Approved, Active, Inactive hoặc Suspended. Chỉ mở bán khi có sân hoạt động và giá hợp lệ. Cơ sở bị đình chỉ dừng nhận đơn mới, các đơn đã xác nhận vẫn được lưu để xử lý. Mã sân duy nhất trong từng cơ sở.
+Tìm sân và tạo đơn.  Lọc theo môn, khu vực, cơ sở, ngày, giờ và giá. Chỉ nhận giờ trong tương lai, trong giờ mở cửa và đúng chính sách. Kiểm tra bảo trì và các đơn còn giữ lịch. Khi lưu, kiểm tra lại lịch trong giao dịch. Hai khoảng giờ giao nhau khi giờ bắt đầu mới nhỏ hơn giờ kết thúc cũ và giờ kết thúc mới lớn hơn giờ bắt đầu cũ. Owner hoặc Staff có thể đặt hộ bằng tên và số điện thoại của khách.
+Tính giá, giữ sân và nhận cọc.  Tách đơn theo khung giá. Ưu tiên giá ngày đặc biệt, rồi giá theo lịch tuần, rồi giá mặc định. Chặn quy tắc cùng ưu tiên bị chồng lấn. Lưu từng dòng giá và bản chụp chính sách. Đơn chuyển PendingDeposit → PendingVerification → Confirmed. Đơn quá hạn nộp cọc hoặc xác minh chuyển Expired và nhả lịch. Đơn miễn cọc có thể vào Confirmed trực tiếp.
+Vận hành tại sân.  Tìm đơn Confirmed bằng mã hoặc số điện thoại để check-in và chuyển sang CheckedIn. Có thể vào sân sớm nếu còn trống. Giờ kết thúc giữ nguyên khi khách đến muộn. Gia hạn khi phần giờ tiếp theo còn trống và tính thêm tiền. Ghi dịch vụ đang hoạt động với số lượng dương và đơn giá tại lúc phát sinh. Sau check-out, đơn ở AwaitingPayment và chuyển Completed khi thu đủ. Nhân viên có thể đánh dấu NoShow sau thời gian chờ và giải phóng phần lịch còn lại.
+Thu tiền và đối chiếu.  Tổng hóa đơn = tiền sân + gia hạn + dịch vụ. Còn phải trả = tổng hóa đơn trừ số tiền đã nhận ròng từ các giao dịch xác nhận. Ghi nhận từng khoản cọc, thanh toán và hoàn tiền. Cơ sở nhận tiền mặt hoặc chuyển khoản, có thể hiển thị QR và xác nhận thủ công. Ngăn ghi nhận lặp và thu vượt số phải trả. Lưu riêng trạng thái đơn và trạng thái thanh toán.
+Hủy, đổi lịch và hoàn tiền.  Trước check-in, kiểm tra điều kiện, báo số tiền hoàn và lưu lý do. Hủy đơn thì trả lại khung giờ. Khi đổi trước giờ bắt đầu, kiểm tra giờ mới, tính chênh lệch và giữ lịch cũ đến khi cập nhật thành công. Hoàn tiền tham chiếu giao dịch gốc của cùng đơn, tối đa bằng số tiền còn có thể hoàn. Chỉ hoàn tất khi cơ sở xác nhận đã trả tiền.
+Quy tắc tài khoản.  Email duy nhất. Tự đăng ký cấp Customer mặc định. Chức năng đăng nhập chỉ dành cho tài khoản đang hoạt động. Owner cấp tài khoản Staff và giới hạn quyền ở cơ sở được phân công.
+Mặc định minh họa theo cơ sở.  Đặt theo bước 30 phút, tối thiểu 60 phút, tối đa 360 phút, đặt trước tối đa 30 ngày. Cọc 30% tiền thuê, giữ lịch 30 phút, check-in sớm 15 phút, chờ NoShow 30 phút. Hoàn cọc 100% nếu hủy trước ít nhất 24 giờ, 50% từ 6 đến dưới 24 giờ, 0% dưới 6 giờ hoặc NoShow. Cơ sở chủ động hủy thì hoàn 100%.
+4. Danh  mục  màn  hình
+C = Customer, O = Owner, S = Staff, A = Admin. Mọi người gồm cả Guest. Cột BF dẫn về mã nghiệp vụ ở mục 2.
+Danh mục được tổng hợp từ nghiệp vụ và phân quyền. Các thao tác có thể dùng trang riêng hoặc hộp thoại trên cùng một màn hình.
+Công  khai ,  tài  khoản  và  khách  hàng
+Mã Màn hình / thao tác Vai trò BF
+S01 Trang chủ và lối vào tìm sân Mọi người 07
+S02 Tìm kiếm và lọc danh sách cơ sở/sân Mọi người 07
+S03 Chi tiết cơ sở, sân và dịch vụ Mọi người 03, 04, 07, 09
+S04 Chi tiết sân, bảng giá và lịch trống Mọi người 04, 05, 07
+S05 Đăng ký tài khoản Guest 01
+S06 Đăng nhập và thao tác đăng xuất Mọi người 01
+S07 Hồ sơ cá nhân, xem và chỉnh sửa C, O, S, A 01
+S08 Đổi mật khẩu C, O, S, A 01
+S09 Xác nhận đặt sân và xem giá dự kiến C 05, 07, 10
+S10 Hướng dẫn chuyển cọc và báo đã chuyển C 10
+S11 Lịch sử đặt sân và lọc theo trạng thái C 07
+S12 Chi tiết đơn, lịch sử trạng thái, hóa đơn/giao dịch C 07–11
+S13 Yêu cầu hủy và xem mức hoàn dự kiến C 11
+S14 Yêu cầu đổi sân hoặc đổi khung giờ C 11
+S15 Danh sách hồ sơ tham gia nền tảng C, O 02
+S16 Gửi hoặc bổ sung hồ sơ đăng ký cơ sở C, O 02
+S17 Chi tiết hồ sơ, kết quả và lý do từ chối C, O 02
+S18 Gửi và theo dõi phản ánh, khiếu nại C 13
+Vận  hành  cơ  sở
+Mã Màn hình / thao tác Vai trò BF
+S19 Lịch sân theo ngày và khung giờ O, S 07, 08
+S20 Danh sách đơn, bộ lọc và tìm theo mã/SĐT O, S 07, 08
+S21 Tạo đơn hộ khách qua điện thoại hoặc tại quầy O, S 07, 10
+S22 Chi tiết đơn và lịch sử thao tác O, S 07, 08, 10, 11
+S23 Danh sách cọc chờ kiểm tra và xác nhận cọc O, S 10
+S24 Check-in và đánh dấu khách không đến O, S 08
+S25 Gia hạn thời gian sử dụng O, S 05, 08
+S26 Thêm, sửa hoặc bỏ dịch vụ phát sinh O, S 09
+S27 Check-out, chốt hóa đơn và xác nhận thu tiền O, S 08, 09, 10
+S28 Xử lý hủy, đổi lịch và xác nhận hoàn tiền O, S 11
+4. Danh  mục  màn  hình  ( tiếp  theo )
+C = Customer, O = Owner, S = Staff, A = Admin. Mọi người gồm cả Guest. Cột BF dẫn về mã nghiệp vụ ở mục 2.
+Cấu  hình  cơ  sở  và  báo  cáo  của  Owner
+Mã Màn hình / thao tác Vai trò BF
+S29 Danh sách và chọn cơ sở O 03
+S30 Chi tiết cơ sở, chỉnh hồ sơ và trạng thái mở bán O 03
+S31 Danh sách sân, lọc theo môn và trạng thái O 04
+S32 Thêm/sửa sân, quản lý ảnh và trạng thái O 04
+S33 Lịch bảo trì, thêm/sửa/hủy lịch O 04
+S34 Danh sách và lịch quy tắc giá O 05
+S35 Tạo/sửa giá theo tuần hoặc ngày đặc biệt O 05
+S36 Cấu hình chính sách đặt sân, cọc và hủy O 05
+S37 Danh sách nhân viên O 06
+S38 Tài khoản nhân viên, phân công và khóa/mở quyền O 06
+S39 Danh mục dịch vụ O 09
+S40 Thêm/sửa dịch vụ, giá và trạng thái O 09
+S41 Dashboard cơ sở O 12
+S42 Báo cáo doanh thu, dòng tiền theo kỳ và theo sân O 10, 12
+S43 Báo cáo lượt đặt, tỷ lệ sử dụng và giờ cao điểm O 12
+Quản  trị  nền  tảng
+Mã Màn hình / thao tác Vai trò BF
+S44 Dashboard và thống kê nền tảng A 13
+S45 Danh sách và bộ lọc tài khoản A 13
+S46 Chi tiết tài khoản và khóa/mở khóa A 01, 13
+S47 Danh sách hồ sơ đăng ký chủ sân A 02, 13
+S48 Chi tiết hồ sơ, duyệt hoặc từ chối A 02, 13
+S49 Danh sách cơ sở và chủ sở hữu A 13
+S50 Chi tiết cơ sở, đình chỉ hoặc khôi phục A 13
+S51 Danh mục môn thể thao, thêm/sửa/ngừng dùng A 13
+S52 Danh sách khiếu nại A 13
+S53 Chi tiết và xử lý khiếu nại A 13
+S54 Tra cứu nhật ký thao tác (mở rộng) A 13
+S55 Cấu hình chung của website (mở rộng) A 13
+5.  Cơ  sở  dữ  liệu  và  triển  khai
+Nhóm 20 bảng của SportsBookingDB
+Tài khoản (3) Roles (vai trò), Users (tài khoản), UserRoles (gán nhiều vai trò).
+Cơ sở (4) OwnerApplications (hồ sơ), Facilities (cơ sở), FacilityStaffs (phân công), FacilityPolicies (chính sách).
+Sân (5) SportCategories (môn thể thao), Courts (sân), CourtImages (ảnh), CourtPricingRules (giá), CourtMaintenanceSchedules (bảo trì).
+Đặt sân (3) Bookings (đơn), BookingPriceDetails (giá theo khung), BookingStatusHistories (lịch sử trạng thái).
+Dịch vụ (2) Services (danh mục theo cơ sở), BookingServices (dịch vụ đã sử dụng).
+Thanh toán (1) Payments (giao dịch cọc, thanh toán, hoàn tiền).
+Quản trị (2) Complaints (khiếu nại), AuditLogs (nhật ký thao tác).
+Quan  hệ  dữ  liệu  và  thống  kê
+Quan hệ và toàn vẹn.  Owner → nhiều Facilities → nhiều Courts. Facilities liên kết chính sách, nhân viên và dịch vụ. Bookings liên kết sân và cơ sở, chứa các dòng giá, dịch vụ, giao dịch và lịch sử. Khóa ngoại kết hợp giữ đơn và dịch vụ cùng cơ sở. Một User có thể có nhiều role, ví dụ Owner có thể đặt sân tại cơ sở khác với quyền Customer.
+Báo cáo và dữ liệu khởi tạo.  Script mô tả 25 chỉ mục và 3 view gồm View_BookingPaymentSummary, View_FacilityDailyCashFlow, View_FacilityDailyRevenue. Tách dòng tiền thực thu khỏi doanh thu từ đơn đã hoàn thành. Khởi tạo 4 vai trò và 6 môn gồm cầu lông, bóng đá, pickleball, tennis, bóng rổ, bóng chuyền.
+Phạm vi  và  lưu  ý  triển  khai
+Bản đầu.  Nhiều Owner độc lập, mỗi cơ sở có nhiều sân. Có thể giới hạn một cơ sở cho mỗi Owner trong giao diện bản đầu. Triển khai xét duyệt, phân quyền theo cơ sở, giá theo giờ, đặt và giữ sân, cọc trực tiếp, vận hành, dịch vụ, hủy/đổi/hoàn và báo cáo.
+Mở rộng.  Đánh giá và xếp hạng, gói chủ sân, hoa hồng, cổng thanh toán, ví nội bộ và đối soát giữa nền tảng với Owner. Cấu hình chung của website cần đặc tả lưu trữ riêng khi triển khai.
+Triển khai.  ASP.NET Core Razor Pages .NET 8, C#, EF Core 8 và SQL Server. Kiểm tra role và quyền trên từng tài nguyên theo OwnerId/FacilityId ở máy chủ. Hash mật khẩu, dùng DECIMAL(18,2) cho tiền, lưu thời điểm giao dịch bằng UTC và quy đổi giờ Việt Nam khi hiển thị lịch/báo cáo.
+Service và kiểm thử.  Dùng transaction để duyệt hồ sơ và kiểm tra/ghi lịch khi đặt, đổi hoặc gia hạn đồng thời. Tự động giải phóng giữ chỗ hết hạn, kiểm soát xác nhận giao dịch lặp và giới hạn hoàn. Ghi lịch sử và audit. Chạy kiểm thử script SQL Server trước khi scaffold EF Core và kiểm thử các luồng nghiệp vụ.
+Phân  công  nhóm  ba  người
+Thành viên Phần phụ trách
+Người 1 Tài khoản, quyền, xét duyệt, nhân viên, quản trị và khiếu nại.
+Người 2 Cơ sở, sân, giá, chính sách, bảo trì, tìm lịch và đặt sân.
+Người 3 Vận hành tại sân, dịch vụ, tiền cọc, thanh toán, hoàn tiền và báo cáo.
+
+

@@ -1,0 +1,4 @@
+@model List<User>
+@{ ViewData["Title"] = "Quản lý tài khoản"; }
+<h1>Tài khoản</h1><partial name="_AdminNav" /><form method="get" class="inline-form"><label>Tên / email<input name="query" value="@Context.Request.Query["query"]" /></label><label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="Active">Hoạt động</option><option value="Inactive">Đã khóa</option></select></label><button class="btn btn-primary">Lọc</button></form>
+<div class="table-wrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Quyền</th><th>Trạng thái</th></tr></thead><tbody>@foreach (var u in Model) { <tr><td><a asp-action="UserDetails" asp-route-id="@u.UserId">@u.FullName</a></td><td>@u.Email</td><td>@string.Join(", ", u.UserRoleUsers.Select(r => r.Role.RoleName))</td><td>@Display.Status(u.Status)</td></tr> }</tbody></table></div>

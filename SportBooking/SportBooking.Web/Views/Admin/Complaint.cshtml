@@ -1,0 +1,4 @@
+@model Complaint
+@{ ViewData["Title"] = "Xử lý khiếu nại"; }
+<h1>@Model.Title</h1><partial name="_AdminNav" /><div class="panel"><p>@Model.Customer.FullName · @Model.Facility.FacilityName · @Display.Time(Model.CreatedAt)</p><p>@Model.Description</p><p>@Display.Status(Model.Status)</p><p>@Model.AdminResponse</p>@if (!string.IsNullOrEmpty(Model.EvidenceUrl)) { <a href="@Model.EvidenceUrl" target="_blank" rel="noopener noreferrer">Xem bằng chứng</a> }</div>
+@if (Model.Status == "Pending") { <form asp-action="Resolve" method="post" class="panel"><input name="id" type="hidden" value="@Model.ComplaintId" /><label>Nội dung xử lý<textarea name="response" required maxlength="4000" rows="5"></textarea></label><button class="btn btn-primary">Hoàn tất xử lý</button></form> }

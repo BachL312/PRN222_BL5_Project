@@ -1,0 +1,3 @@
+@model string
+@{ ViewData["Title"] = "Chưa thể thực hiện"; }
+<div class="panel form-panel"><h1>Chưa thể thực hiện thao tác</h1><p role="alert">@Model</p><p>Quay lại trang trước để kiểm tra thông tin hoặc tra cứu lại đơn.</p><a class="btn btn-primary" asp-controller="Bookings" asp-action="Index">Đơn của tôi</a><a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Trang chủ</a></div>

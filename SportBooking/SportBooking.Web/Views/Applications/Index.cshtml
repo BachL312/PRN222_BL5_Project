@@ -1,0 +1,4 @@
+@model List<OwnerApplication>
+@{ ViewData["Title"] = "Hồ sơ tham gia nền tảng"; }
+<div class="page-heading"><h1>Hồ sơ cơ sở của tôi</h1><a class="btn btn-primary" asp-action="Create">Đăng ký cơ sở</a></div>
+<div class="table-wrap"><table><thead><tr><th>Cơ sở</th><th>Khu vực</th><th>Ngày gửi</th><th>Trạng thái</th></tr></thead><tbody>@foreach (var a in Model) { <tr><td><a asp-action="Details" asp-route-id="@a.ApplicationId">@a.FacilityName</a></td><td>@a.Province</td><td>@Display.Time(a.SubmittedAt)</td><td>@Display.Status(a.Status)</td></tr> }</tbody></table></div>
