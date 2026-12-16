@@ -1,0 +1,4 @@
+@model BookingInput
+@{ ViewData["Title"] = ViewBag.WalkIn == true ? "Tạo đơn hộ khách" : "Đặt sân"; }
+<h1>@ViewData["Title"]</h1><p>Chọn giờ Việt Nam. Giá, cọc và lịch trống được kiểm tra trước khi xác nhận.</p>
+<form asp-controller="Bookings" asp-action="Preview" method="post" class="panel form-panel"><input type="hidden" name="walkIn" value="@(ViewBag.WalkIn == true ? "true" : "false")" /><partial name="_BookingFields" model="Model" /><button class="btn btn-primary">Kiểm tra lịch và xem giá</button></form>

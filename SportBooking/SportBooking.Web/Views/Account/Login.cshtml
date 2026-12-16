@@ -1,0 +1,3 @@
+﻿@model SportBooking.ViewModels.LoginViewModel
+@{ ViewData["Title"] = "Đăng nhập"; }
+<div class="auth-shell"><span class="eyebrow">CHÀO MỪNG TRỞ LẠI</span><h1>Đăng nhập</h1><form method="post" class="panel"><input asp-for="ReturnUrl" type="hidden" /><div asp-validation-summary="All" class="text-danger" role="alert"></div><label>Email<input asp-for="Email" type="email" autocomplete="username" autofocus /></label><label>Mật khẩu<input asp-for="Password" type="password" autocomplete="current-password" /></label><button class="btn btn-primary">Đăng nhập</button><p>Chưa có tài khoản? <a asp-action="Register">Đăng ký ngay</a></p></form></div>

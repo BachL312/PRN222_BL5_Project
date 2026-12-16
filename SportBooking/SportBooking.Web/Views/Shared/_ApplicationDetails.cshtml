@@ -1,0 +1,4 @@
+@model OwnerApplication
+<div class="panel"><p><span class="badge-status">@Display.Status(Model.Status)</span> · Gửi lúc @Display.Time(Model.SubmittedAt)</p><p>@Model.Address, @Model.Ward, @Model.Province</p><p>@Model.ContactPhone · @Model.ContactEmail</p><p>@Model.Description</p>
+@if (!string.IsNullOrEmpty(Model.VerificationDocumentUrl)) { <a href="@Model.VerificationDocumentUrl" target="_blank" rel="noopener noreferrer">Tài liệu xác minh</a> }
+@if (Model.ReviewedAt.HasValue) { <p>Xét duyệt lúc @Display.Time(Model.ReviewedAt.Value)</p> }<p>@Model.RejectionReason</p></div>

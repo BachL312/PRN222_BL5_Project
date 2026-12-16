@@ -1,0 +1,3 @@
+@model WebsiteSettingsInput
+@{ ViewData["Title"] = "Cấu hình website"; }
+<h1>Cấu hình website</h1><partial name="_AdminNav" /><form method="post" class="panel form-panel"><div asp-validation-summary="All" class="text-danger"></div><label>Tên website<input asp-for="SiteName" /></label><label>Email hỗ trợ<input asp-for="SupportEmail" type="email" /></label><label>Thông báo trang chủ<textarea asp-for="Announcement" rows="4"></textarea></label><button class="btn btn-primary">Lưu cấu hình</button></form>

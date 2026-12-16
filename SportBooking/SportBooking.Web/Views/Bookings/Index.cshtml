@@ -1,0 +1,3 @@
+@model List<Booking>
+@{ ViewData["Title"] = "Lịch sử đặt sân"; }
+<h1>Lịch sử đặt sân</h1><form method="get" class="inline-form"><label>Trạng thái<select name="status"><option value="">Tất cả</option>@foreach (var s in Display.Statuses.Take(9)) { <option value="@s.Key" selected="@((string?)ViewBag.Status == s.Key)">@s.Value</option> }</select></label><button class="btn btn-primary">Lọc</button></form><partial name="_BookingTable" model="Model" />

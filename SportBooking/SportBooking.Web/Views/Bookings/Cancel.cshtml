@@ -1,0 +1,6 @@
+@model BookingDetails
+@{ ViewData["Title"] = "Hủy đơn"; }
+<h1>Hủy đơn @Model.Booking.BookingCode</h1><div class="panel"><p>Tiền đã nhận ròng: @Display.Money(Model.Received)</p><p>Mức hoàn dự kiến nếu khách hủy lúc này: <strong>@Display.Money(Model.Refund)</strong></p><p>Nếu cơ sở chủ động hủy trước check-in, hoàn 100% tiền đã nhận. Cơ sở sẽ xác nhận riêng từng khoản hoàn sau khi trả tiền.</p>
+<form method="post" asp-action="Cancel"><input type="hidden" name="id" value="@Model.Booking.BookingId" /><label>Lý do<textarea name="reason" required maxlength="500"></textarea></label>
+@if (Model.CanOperate) { <label class="check-label"><input name="asOperator" type="checkbox" value="true" /> Cơ sở chủ động hủy và hoàn 100%</label> }
+<button class="btn btn-danger">Xác nhận hủy đơn</button></form></div>

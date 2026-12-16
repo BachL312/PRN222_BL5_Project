@@ -1,0 +1,6 @@
+@model Facility
+@{ ViewData["Title"] = Model.FacilityName; }
+<span class="eyebrow">CƠ SỞ THỂ THAO</span><h1>@Model.FacilityName</h1><p>@Model.Address, @Model.Ward, @Model.Province</p>
+<div class="panel"><p>@Model.Description</p><p>Mở cửa: @Model.OpeningTime.ToString("HH:mm") – @Model.ClosingTime.ToString("HH:mm")</p><p>Liên hệ: @Model.PhoneNumber · @Model.Email</p></div>
+<h2>Sân đang hoạt động</h2><div class="card-grid">@foreach (var c in Model.Courts) { <div class="panel"><h3>@c.CourtName</h3><p>@c.Category.CategoryName · @Display.Money(c.BasePrice) / giờ</p><a class="btn btn-primary" asp-action="Details" asp-route-id="@c.CourtId">Xem giá và lịch</a></div> }</div>
+<h2>Dịch vụ tại cơ sở</h2><div class="panel">@foreach (var s in Model.Services) { <p>@s.ServiceName · @Display.Money(s.UnitPrice) / @s.Unit</p> }@if (!Model.Services.Any()) { <p>Chưa có dịch vụ.</p> }</div>

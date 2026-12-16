@@ -1,0 +1,4 @@
+@model Dashboard
+@{ ViewData["Title"] = "Quản trị nền tảng"; }
+<span class="eyebrow">QUẢN TRỊ NỀN TẢNG</span><h1>Tổng quan SportBooking</h1><partial name="_AdminNav" />
+<div class="stat-grid"><div class="panel"><small>Tài khoản</small><strong>@Model.Users</strong></div><div class="panel"><small>Cơ sở</small><strong>@Model.Facilities</strong></div><div class="panel"><small>Đơn đặt</small><strong>@Model.Bookings</strong></div><div class="panel"><small>Hồ sơ chờ duyệt</small><strong>@Model.PendingApplications</strong></div><div class="panel"><small>Khiếu nại chờ xử lý</small><strong>@Model.PendingComplaints</strong></div><div class="panel"><small>Tiền cơ sở nhận ròng</small><strong>@Display.Money(Model.Received)</strong></div></div><p>Tổng giao dịch đã xác nhận trừ hoàn tiền đã xác nhận.</p>

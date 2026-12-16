@@ -1,0 +1,4 @@
+@model OwnerApplication
+@{ ViewData["Title"] = "Xét duyệt hồ sơ"; }
+<h1>@Model.FacilityName</h1><partial name="_AdminNav" /><p>Người đăng ký: @Model.Applicant.FullName · @Model.Applicant.Email</p><partial name="_ApplicationDetails" model="Model" />
+@if (Model.Status == "Pending") { <form asp-action="Review" method="post" class="panel"><input name="id" type="hidden" value="@Model.ApplicationId" /><label>Lý do từ chối<textarea name="reason" maxlength="500"></textarea></label><button class="btn btn-primary" name="approve" value="true">Duyệt và tạo cơ sở</button><button class="btn btn-outline-danger" name="approve" value="false">Từ chối hồ sơ</button></form> }
