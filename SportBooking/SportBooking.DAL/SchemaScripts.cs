@@ -1,4 +1,5 @@
 namespace SportBooking.DAL;
+
 public static class SchemaScripts
 {
     public static readonly string[] Statements = [

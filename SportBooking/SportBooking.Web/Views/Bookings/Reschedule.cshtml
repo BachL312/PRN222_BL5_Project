@@ -4,5 +4,5 @@
 <form method="post" asp-action="Reschedule"><input name="id" type="hidden" value="@ViewBag.Id" />
 <label>Sân<select asp-for="CourtId">@if (ViewBag.Courts != null) { foreach (Court c in ViewBag.Courts) { <option value="@c.CourtId">@c.CourtName</option> } }</select></label>
 <label>Bắt đầu<input asp-for="Start" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></label><label>Kết thúc<input asp-for="End" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></label>
-@if (ViewBag.Operator == true) { <label class="check-label"><input type="checkbox" name="asOperator" value="true" /> Xử lý với quyền cơ sở</label> }
+@if ((ViewData["Operator"] as bool?).GetValueOrDefault()) { <label class="check-label"><input type="checkbox" name="asOperator" value="true" /> Xử lý với quyền cơ sở</label> }
 <button class="btn btn-primary">Kiểm tra và đổi lịch</button></form></div>
