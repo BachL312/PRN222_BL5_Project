@@ -1,6 +1,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+
 namespace SportBooking.BLL;
+
 public static class PersistenceErrors
 {
     public static bool IsConflict(Exception error) => error is DbUpdateConcurrencyException ||

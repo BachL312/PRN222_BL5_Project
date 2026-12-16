@@ -4,39 +4,144 @@ using Microsoft.AspNetCore.Mvc;
 using SportBooking.BLL;
 using SportBooking.Security;
 using SportBooking.ViewModels;
+
 namespace SportBooking.Controllers;
+
 public sealed class AccountController(AccountService accounts) : AppController
 {
-    [HttpGet] public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
-    [HttpPost] public async Task<IActionResult> Login(LoginViewModel input)
+    [HttpGet]
+    public IActionResult Login(string? returnUrl)
     {
-        if (!ModelState.IsValid) return View(input);
-        try {
+        return View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Login(LoginViewModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
+
+        try
+        {
             var a = await accounts.LoginAsync(input.Email, input.Password);
             await HttpContext.SignInAsync(ApplicationCookieEvents.CreatePrincipal(a.UserId, a.FullName, a.Roles));
-            if (Url.IsLocalUrl(input.ReturnUrl)) return LocalRedirect(input.ReturnUrl!);
-            return RedirectToAction("Index", a.Roles.Contains("Admin") ? "Admin" : a.Roles.Any(r => r is "Owner" or "Staff") ? "Operations" : "Home");
-        } catch (BusinessException ex) { ModelState.AddModelError("", ex.Message); return View(input); }
+            if (Url.IsLocalUrl(input.ReturnUrl))
+            {
+                return LocalRedirect(input.ReturnUrl);
+            }
+
+            if (a.Roles.Contains("Admin"))
+            {
+                return RedirectToAction("Index", "Admin");
+            }
+
+            var controller = a.Roles.Any(r => r is "Owner" or "Staff") ? "Operations" : "Home";
+            return RedirectToAction("Index", controller);
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError("", ex.Message);
+            return View(input);
+        }
     }
-    [HttpGet] public IActionResult Register() => View(new RegisterInput());
-    [HttpPost] public async Task<IActionResult> Register(RegisterInput input)
+
+    [HttpGet]
+    public IActionResult Register()
     {
-        if (!ModelState.IsValid) return View(input);
-        try { await accounts.RegisterAsync(input); TempData["Success"] = "Đăng ký thành công. Hãy đăng nhập."; return RedirectToAction(nameof(Login)); }
-        catch (BusinessException ex) { ModelState.AddModelError("", ex.Message); return View(input); }
+        return View(new RegisterInput());
     }
-    [Authorize, HttpGet] public async Task<IActionResult> Profile() {
-        var u = (await accounts.FindAsync(Actor))!; return View(new ProfileInput { FullName = u.FullName, PhoneNumber = u.PhoneNumber });
+
+    [HttpPost]
+    public async Task<IActionResult> Register(RegisterInput input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
+
+        try
+        {
+            await accounts.RegisterAsync(input);
+            TempData["Success"] = "Đăng ký thành công. Hãy đăng nhập.";
+            return RedirectToAction(nameof(Login));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError("", ex.Message);
+            return View(input);
+        }
     }
-    [Authorize, HttpPost] public async Task<IActionResult> Profile(ProfileInput input) {
-        if (!ModelState.IsValid) return View(input); await accounts.UpdateProfileAsync(Actor, input); return Done(nameof(Profile));
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var u = await accounts.FindAsync(Actor);
+        if (u is null)
+        {
+            return NotFound();
+        }
+
+        return View(new ProfileInput { FullName = u.FullName, PhoneNumber = u.PhoneNumber });
     }
-    [Authorize, HttpGet] public IActionResult Password() => View(new PasswordInput());
-    [Authorize, HttpPost] public async Task<IActionResult> Password(PasswordInput input) {
-        if (!ModelState.IsValid) return View(input);
-        try { await accounts.ChangePasswordAsync(Actor, input); await HttpContext.SignOutAsync(); TempData["Success"] = "Đã đổi mật khẩu. Hãy đăng nhập lại."; return RedirectToAction(nameof(Login)); }
-        catch (BusinessException ex) { ModelState.AddModelError("", ex.Message); return View(input); }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Profile(ProfileInput input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
+
+        await accounts.UpdateProfileAsync(Actor, input);
+        return Done(nameof(Profile));
     }
-    [Authorize, HttpPost] public async Task<IActionResult> Logout() { await HttpContext.SignOutAsync(); return RedirectToAction("Index", "Home"); }
-    [HttpGet] public IActionResult AccessDenied() { Response.StatusCode = 403; return View(); }
+
+    [Authorize]
+    [HttpGet]
+    public IActionResult Password()
+    {
+        return View(new PasswordInput());
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Password(PasswordInput input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
+
+        try
+        {
+            await accounts.ChangePasswordAsync(Actor, input);
+            await HttpContext.SignOutAsync();
+            TempData["Success"] = "Đã đổi mật khẩu. Hãy đăng nhập lại.";
+            return RedirectToAction(nameof(Login));
+        }
+        catch (BusinessException ex)
+        {
+            ModelState.AddModelError("", ex.Message);
+            return View(input);
+        }
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync();
+        return RedirectToAction("Index", "Home");
+    }
+
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = 403;
+        return View();
+    }
 }

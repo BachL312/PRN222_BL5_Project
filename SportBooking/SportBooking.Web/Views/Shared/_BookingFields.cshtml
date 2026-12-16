@@ -5,7 +5,7 @@
 <label>Bắt đầu (giờ Việt Nam)<input asp-for="Start" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></label>
 <label>Kết thúc (giờ Việt Nam)<input asp-for="End" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></label>
 </div>
-@if (ViewBag.WalkIn == true) {
+@if ((ViewData["WalkIn"] as bool?).GetValueOrDefault()) {
 <label>Tên khách<input asp-for="CustomerName" maxlength="100" required /></label>
 <label>Số điện thoại khách<input asp-for="CustomerPhone" maxlength="15" required /></label>
 }

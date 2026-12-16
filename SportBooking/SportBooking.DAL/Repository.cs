@@ -9,9 +9,13 @@ namespace SportBooking.DAL;
 public sealed class Repository(AppDbContext context)
 {
     public IQueryable<T> Query<T>() where T : class => context.Set<T>();
+
     public void Add<T>(T entity) where T : class => context.Set<T>().Add(entity);
+
     public void Remove<T>(T entity) where T : class => context.Set<T>().Remove(entity);
+
     public Task<int> SaveAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+
     public Task<IDbContextTransaction> TransactionAsync(CancellationToken ct = default) =>
         context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
     // CourtId participates in an alternate key; reload after a set-based update.
