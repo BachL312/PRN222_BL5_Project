@@ -14,51 +14,31 @@ public static class PricingEngine
 
         var start = VietnamTime.Local(startUtc);
         var end = VietnamTime.Local(endUtc);
-        var date = DateOnly.FromDateTime(start);
-        var rules = court.CourtPricingRules.Where(r => r.IsActive && r.EffectiveFrom <= date && (r.EffectiveTo == null || r.EffectiveTo >= date) &&
-            (r.RuleType == "SpecialDate" && r.SpecialDate == date || r.RuleType == "Weekly" && r.DayOfWeek == (byte)start.DayOfWeek)).ToList();
-        var cuts = new SortedSet<DateTime> { start, end };
-        foreach (var r in rules)
-        {
-            var a = date.ToDateTime(r.StartTime);
-            var b = date.ToDateTime(r.EndTime);
-            if (a > start && a < end)
-            {
-                cuts.Add(a);
-            }
-
-            if (b > start && b < end)
-            {
-                cuts.Add(b);
-            }
-        }
-
-        var points = cuts.ToList();
         var lines = new List<BookingPriceDetail>();
-        for (var i = 0; i < points.Count - 1; i++)
+        foreach (var segment in CourtPricing.ResolveRates(court.CourtPricingRules, start, end))
         {
-            var time = TimeOnly.FromDateTime(points[i]);
-            var candidates = rules.Where(r => r.StartTime <= time && r.EndTime > time).OrderByDescending(r => r.RuleType == "SpecialDate").ToList();
-            var rule = candidates.FirstOrDefault();
-            if (rule != null && candidates.Count(r => r.RuleType == rule.RuleType) > 1)
+            // Stored booking details are minute-aligned. Each minute uses the rate at its start.
+            var from = RoundUpToMinute(segment.Start);
+            var to = RoundUpToMinute(segment.End);
+            if (from == to)
             {
-                throw new BusinessException("Quy tắc giá chồng lấn. Vui lòng liên hệ cơ sở.");
+                continue;
             }
 
-            var rate = rule?.PricePerHour ?? court.BasePrice;
+            var rate = segment.Rule?.PricePerHour ?? court.BasePrice;
             if (rate <= 0)
             {
                 throw new BusinessException("Sân chưa có giá hợp lệ.");
             }
 
-            var minutes = (int)(points[i + 1] - points[i]).TotalMinutes;
+            var minutes = (int)(to - from).TotalMinutes;
             lines.Add(new BookingPriceDetail
             {
                 CourtId = court.CourtId,
-                PricingRuleId = rule?.PricingRuleId,
+                PricingRuleId = segment.Rule?.PricingRuleId,
                 PriceType = type,
-                StartDateTime = VietnamTime.Utc(points[i]),
-                EndDateTime = VietnamTime.Utc(points[i + 1]),
+                StartDateTime = VietnamTime.Utc(from),
+                EndDateTime = VietnamTime.Utc(to),
                 DurationMinutes = minutes,
                 PricePerHour = rate,
                 Amount = Math.Round(rate * minutes / 60m, 2, MidpointRounding.AwayFromZero),
@@ -68,6 +48,9 @@ public static class PricingEngine
 
         return lines;
     }
+
+    private static DateTime RoundUpToMinute(DateTime time) =>
+        time.AddTicks((TimeSpan.TicksPerMinute - time.Ticks % TimeSpan.TicksPerMinute) % TimeSpan.TicksPerMinute);
 
     public static decimal RefundPercent(FacilityPolicy policy, DateTime startUtc, DateTime nowUtc, bool operatorCancel)
     {

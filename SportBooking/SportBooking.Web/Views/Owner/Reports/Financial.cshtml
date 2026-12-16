@@ -1,0 +1,41 @@
+@model FinancialReportPage
+@{
+    ViewData["Title"] = "Doanh thu và dòng tiền";
+    ViewData["OwnerReportHeader"] = Model.Header;
+}
+
+<partial name="_ReportFilter" model="Model.Header" />
+
+@if (Model.Report is FinancialReport report)
+{
+    <p class="owner-form-note">Doanh thu của đơn đã hoàn thành tính theo ngày check-out thực tế. Dòng tiền tính theo ngày phát sinh giao dịch đã xác nhận. Ngày hiển thị theo giờ Việt Nam.</p>
+    <dl class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-3">
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Doanh thu</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.Totals.Revenue) ₫</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Tiền vào</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.Totals.Inflow) ₫</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Tiền hoàn</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.Totals.Refunds) ₫</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Dòng tiền ròng</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.Totals.NetCash) ₫</dd>
+        </div></div>
+    </dl>
+
+    @if (report.ByDay.Count == 0)
+    {
+        <p class="owner-panel owner-empty">Không có doanh thu hoặc giao dịch đã xác nhận trong kỳ đã chọn.</p>
+    }
+    else
+    {
+        var courts = Model.Header.Courts.ToDictionary(court => court.CourtId);
+        <partial name="_FinancialTable" model='("Theo ngày", "Ngày", report.ByDay.Select(row => (OwnerReportFormat.Date(row.Key), row.Totals)))' />
+        <partial name="_FinancialTable" model='("Theo sân", "Sân", report.ByCourt.OrderBy(row => courts.GetValueOrDefault(row.Key)?.CourtCode).Select(row => (courts.GetValueOrDefault(row.Key)?.Label ?? row.Key.ToString(), row.Totals)))' />
+    }
+}

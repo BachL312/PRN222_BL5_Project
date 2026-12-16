@@ -1,0 +1,99 @@
+@using System.Globalization
+@model CourtListViewModel
+@{
+    ViewData["Title"] = "Danh sách sân";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var categories = new SelectList(Model.Categories, nameof(CourtCategoryOption.CategoryId), nameof(CourtCategoryOption.CategoryName));
+    var statuses = new SelectList(CourtStatus.Labels, "Key", "Value");
+    var priceCulture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng sân">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>Danh sách sân</h1>
+        <p class="owner-location">@Model.FacilityName</p>
+    </div>
+    <a asp-action="Create" asp-route-id="@Model.FacilityId" class="btn owner-button-primary">Thêm sân</a>
+</header>
+
+<section class="owner-panel" aria-label="Các sân của cơ sở">
+    <form asp-action="Index" asp-route-id="@Model.FacilityId" method="get" class="owner-profile">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label asp-for="CategoryId" class="form-label">Môn thể thao</label>
+                <select asp-for="CategoryId" asp-items="categories" class="form-select">
+                    <option value="">Tất cả môn</option>
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="Status" class="form-label">Trạng thái</label>
+                <select asp-for="Status" asp-items="statuses" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                </select>
+            </div>
+            <div class="col-sm-4 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn owner-button-primary">Lọc sân</button>
+                <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Xóa bộ lọc</a>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Courts.Count == 0)
+    {
+        <div class="owner-empty border-top">
+            <h2>@(Model.CategoryId.HasValue || Model.Status is not null || !ViewData.ModelState.IsValid
+                ? "Không có sân phù hợp" : "Cơ sở chưa có sân")</h2>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <caption class="visually-hidden">Danh sách sân của @Model.FacilityName</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Sân</th>
+                        <th scope="col">Môn thể thao</th>
+                        <th scope="col" class="text-end">Giá cơ bản (₫/giờ)</th>
+                        <th scope="col">Giờ mở cửa</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var court in Model.Courts)
+                    {
+                        var style = court.Status switch
+                        {
+                            CourtStatus.Active => "is-active",
+                            CourtStatus.Maintenance => "is-maintenance",
+                            _ => "is-inactive"
+                        };
+                        <tr>
+                            <th scope="row">
+                                <span class="owner-facility-name">@court.CourtName</span>
+                                <span class="owner-code">@court.CourtCode</span>
+                            </th>
+                            <td>@court.CategoryName</td>
+                            <td class="text-end text-nowrap">@court.BasePrice.ToString("#,0.##", priceCulture)</td>
+                            <td class="text-nowrap">@court.Hours</td>
+                            <td>
+                                <span class="owner-status @style">
+                                    @CourtStatus.Labels.GetValueOrDefault(court.Status, "Chưa xác định")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@court.CourtId" asp-route-facilityId="@Model.FacilityId"
+                                   aria-label="Sửa @court.CourtName" class="btn owner-button-secondary">Sửa sân</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

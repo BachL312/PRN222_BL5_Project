@@ -31,14 +31,16 @@ public sealed class AccessService(Repository repository)
         }
     }
 
-    public void Audit(int userId, string action, string entity, object id, int? facilityId = null, string? values = null) => repository.Add(new AuditLog
+    public void Audit(int userId, string action, string entity, object id, int? facilityId = null,
+        string? values = null, string? oldValues = null, string? newValues = null) => repository.Add(new AuditLog
     {
         UserId = userId,
         Action = action,
         EntityName = entity,
         EntityId = id.ToString(),
         FacilityId = facilityId,
-        NewValues = values == null ? null : System.Text.Json.JsonSerializer.Serialize(new { Detail = values }),
+        OldValues = oldValues,
+        NewValues = newValues ?? (values == null ? null : System.Text.Json.JsonSerializer.Serialize(new { Detail = values })),
         CreatedAt = DateTime.UtcNow
     });
 }

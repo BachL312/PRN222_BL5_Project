@@ -1,0 +1,24 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    var report = ViewData["OwnerReportHeader"] as ReportHeader;
+    var facilityId = report?.FacilityId ?? ViewData["OwnerFacilityId"] as int?;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/owner.css" asp-append-version="true" />
+}
+
+<div class="owner-workspace @(facilityId.HasValue ? "has-navigation" : null)">
+    @if (facilityId is int id)
+    {
+        <partial name="_OwnerNavigation" model="(id, report)" />
+    }
+    <div class="owner-content">
+        @RenderBody()
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}

@@ -1,0 +1,46 @@
+@model (int FacilityId, ReportHeader? Report)
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var section = controller == "CourtImages" ? "Courts" : controller;
+    var destinations = new[]
+    {
+        (Controller: "Facilities", Action: "Details", Label: "Hồ sơ cơ sở"),
+        (Controller: "Courts", Action: "Index", Label: "Quản lý sân"),
+        (Controller: "Maintenance", Action: "Index", Label: "Lịch bảo trì"),
+        (Controller: "Pricing", Action: "Index", Label: "Quy tắc giá"),
+        (Controller: "Policies", Action: "Edit", Label: "Chính sách đặt sân"),
+        (Controller: "Staff", Action: "Index", Label: "Nhân viên"),
+        (Controller: "Services", Action: "Index", Label: "Dịch vụ"),
+        (Controller: "Reports", Action: "Dashboard", Label: "Tổng quan"),
+        (Controller: "Reports", Action: "Financial", Label: "Báo cáo tài chính"),
+        (Controller: "Reports", Action: "Usage", Label: "Sử dụng sân")
+    };
+}
+
+<nav class="owner-navigation" aria-label="Chức năng cơ sở">
+    <button type="button" class="btn owner-button-secondary owner-navigation-toggle d-lg-none"
+            data-bs-toggle="collapse" data-bs-target="#owner-navigation-list"
+            aria-expanded="false" aria-controls="owner-navigation-list">
+        Chức năng cơ sở
+    </button>
+    <div class="collapse" id="owner-navigation-list">
+        <ul class="owner-navigation-list">
+            @foreach (var destination in destinations)
+            {
+                var isReport = destination.Controller == "Reports";
+                var isActive = destination.Controller == section && (!isReport || destination.Action == action);
+                var isCurrentPage = destination.Controller == controller && destination.Action == action;
+                var current = isActive ? (isCurrentPage ? "page" : "location") : null;
+                var report = isReport ? Model.Report : null;
+
+                <li>
+                    <a asp-controller="@destination.Controller" asp-action="@destination.Action" asp-route-id="@Model.FacilityId"
+                       asp-route-courtId="@report?.CourtId" asp-route-fromDate="@report?.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-toDate="@report?.ToDate?.ToString("yyyy-MM-dd")"
+                       class="owner-navigation-link" aria-current="@current">@destination.Label</a>
+                </li>
+            }
+        </ul>
+    </div>
+</nav>

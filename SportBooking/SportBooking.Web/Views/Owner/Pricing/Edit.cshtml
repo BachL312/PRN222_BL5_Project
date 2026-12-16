@@ -1,0 +1,124 @@
+@model PricingEditViewModel
+@{
+    var editing = Model.PricingRuleId.HasValue;
+    ViewData["Title"] = editing ? "Sửa quy tắc giá" : "Thêm quy tắc giá";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var courts = new SelectList(Model.Courts, nameof(PricingCourtOption.CourtId), nameof(PricingCourtOption.Label));
+    var types = new SelectList(PricingRuleType.Labels, "Key", "Value");
+    var weekdays = PricingRuleType.Weekdays.Select((name, day) => new SelectListItem(name, day.ToString()));
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng quy tắc giá">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.Input.CourtId">← Quy tắc giá</a>
+</nav>
+<header class="owner-page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(Model.PricingRuleId ?? Model.FacilityId)"
+      asp-route-facilityId="@(editing ? Model.FacilityId : (int?)null)"
+      method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @if (editing)
+    {
+        <input asp-for="Input.Version" type="hidden" />
+    }
+    <div class="row g-3">
+        <div class="col-sm-6">
+            @if (editing)
+            {
+                <span class="form-label d-block">Sân</span>
+                <p class="mb-0">@Model.Courts.FirstOrDefault(court => court.CourtId == Model.Input.CourtId)?.Label</p>
+                <input name="Input.CourtId" type="hidden" value="@Model.Input.CourtId" />
+            }
+            else
+            {
+                <label asp-for="Input.CourtId" class="form-label"></label>
+                <select asp-for="Input.CourtId" asp-items="courts" class="form-select">
+                    <option value="">Chọn sân</option>
+                </select>
+            }
+            <span asp-validation-for="Input.CourtId" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.RuleName" class="form-label"></label>
+            <input asp-for="Input.RuleName" class="form-control" />
+            <span asp-validation-for="Input.RuleName" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.RuleType" class="form-label"></label>
+            <select asp-for="Input.RuleType" asp-items="types" class="form-select"></select>
+            <span asp-validation-for="Input.RuleType" class="text-danger small"></span>
+        </div>
+        <div id="weekly-pricing-fields" class="col-sm-6">
+            <label asp-for="Input.DayOfWeek" class="form-label"></label>
+            <select asp-for="Input.DayOfWeek" asp-items="weekdays" class="form-select">
+                <option value="">Chọn một thứ hoặc cả tuần</option>
+            </select>
+            <span asp-validation-for="Input.DayOfWeek" class="text-danger small"></span>
+        </div>
+        <div id="special-date-pricing-fields" class="col-sm-6">
+            <label asp-for="Input.SpecialDate" class="form-label"></label>
+            <input asp-for="Input.SpecialDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+            <span asp-validation-for="Input.SpecialDate" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.StartTime" class="form-label"></label>
+            <input asp-for="Input.StartTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control" />
+            <span asp-validation-for="Input.StartTime" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.EndTime" class="form-label"></label>
+            <input asp-for="Input.EndTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control"
+                   aria-describedby="pricing-overnight-note" />
+            <div id="pricing-overnight-note" class="form-text">Giờ kết thúc sớm hơn thuộc ngày hôm sau. Quy tắc tính hiệu lực theo ngày bắt đầu khung giờ.</div>
+            <span asp-validation-for="Input.EndTime" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.EffectiveFrom" class="form-label"></label>
+            <input asp-for="Input.EffectiveFrom" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+            <span asp-validation-for="Input.EffectiveFrom" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.EffectiveTo" class="form-label"></label>
+            <input asp-for="Input.EffectiveTo" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control"
+                   aria-describedby="open-effective-range" />
+            <div id="open-effective-range" class="form-text">Để trống nếu áp dụng không thời hạn.</div>
+            <span asp-validation-for="Input.EffectiveTo" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.PricePerHour" class="form-label"></label>
+            <input asp-for="Input.PricePerHour" type="number" min="0.01" step="0.01" class="form-control" />
+            <span asp-validation-for="Input.PricePerHour" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input asp-for="Input.IsActive" class="form-check-input" />
+                <label asp-for="Input.IsActive" class="form-check-label"></label>
+            </div>
+        </div>
+    </div>
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary" disabled="@(Model.Courts.Count == 0)">Lưu quy tắc</button>
+        <a asp-action="Index" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.Input.CourtId"
+           class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const ruleType = document.getElementById('Input_RuleType');
+        const weeklyFields = document.getElementById('weekly-pricing-fields');
+        const specialDateFields = document.getElementById('special-date-pricing-fields');
+        function showRuleFields() {
+            weeklyFields.hidden = ruleType.value !== '@PricingRuleType.Weekly';
+            weeklyFields.querySelector('select').disabled = weeklyFields.hidden;
+            specialDateFields.hidden = ruleType.value !== '@PricingRuleType.SpecialDate';
+            specialDateFields.querySelector('input').disabled = specialDateFields.hidden;
+        }
+        ruleType.addEventListener('change', showRuleFields);
+        showRuleFields();
+    </script>
+}

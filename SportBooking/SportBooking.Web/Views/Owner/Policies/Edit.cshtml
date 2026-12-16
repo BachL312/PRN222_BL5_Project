@@ -1,0 +1,121 @@
+@model FacilityPolicyViewModel
+@{
+    ViewData["Title"] = "Chính sách đặt sân";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng chính sách">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header">
+    <h1>Chính sách đặt sân</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+@if (!Model.HasPolicy)
+{
+    <p class="alert alert-info">Cơ sở đang hiển thị cấu hình mặc định. Bấm Lưu chính sách để tạo bản ghi.</p>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.FacilityId" method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input asp-for="Input.Version" type="hidden" />
+    <p class="owner-form-note">Đơn đặt sân đã tạo giữ chính sách tại thời điểm đặt.</p>
+
+    <section class="owner-form-section" aria-labelledby="booking-policy-heading">
+        <h2 id="booking-policy-heading">Thời lượng và đặt trước</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+                <label asp-for="Input.SlotMinutes" class="form-label"></label>
+                <select asp-for="Input.SlotMinutes" class="form-select">
+                    <option value="30">30 phút</option>
+                    <option value="60">60 phút</option>
+                </select>
+                <span asp-validation-for="Input.SlotMinutes" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label asp-for="Input.MinBookingMinutes" class="form-label"></label>
+                <input asp-for="Input.MinBookingMinutes" min="1" max="1440" class="form-control" />
+                <span asp-validation-for="Input.MinBookingMinutes" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label asp-for="Input.MaxBookingMinutes" class="form-label"></label>
+                <input asp-for="Input.MaxBookingMinutes" min="1" max="1440" class="form-control" />
+                <span asp-validation-for="Input.MaxBookingMinutes" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label asp-for="Input.MaxAdvanceDays" class="form-label"></label>
+                <input asp-for="Input.MaxAdvanceDays" min="0" class="form-control" />
+                <span asp-validation-for="Input.MaxAdvanceDays" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="owner-form-section" aria-labelledby="deposit-policy-heading">
+        <h2 id="deposit-policy-heading">Đặt cọc và giữ chỗ</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.DepositPercent" class="form-label"></label>
+                <input asp-for="Input.DepositPercent" type="number" min="0" max="100" step="0.01" class="form-control" />
+                <span asp-validation-for="Input.DepositPercent" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.HoldMinutes" class="form-label"></label>
+                <input asp-for="Input.HoldMinutes" min="1" class="form-control" />
+                <span asp-validation-for="Input.HoldMinutes" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.VerificationMinutes" class="form-label"></label>
+                <input asp-for="Input.VerificationMinutes" min="1" class="form-control" />
+                <span asp-validation-for="Input.VerificationMinutes" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="owner-form-section" aria-labelledby="cancellation-policy-heading">
+        <h2 id="cancellation-policy-heading">Hủy và hoàn cọc</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.FreeCancelHours" class="form-label"></label>
+                <input asp-for="Input.FreeCancelHours" min="0" class="form-control" />
+                <span asp-validation-for="Input.FreeCancelHours" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.PartialCancelHours" class="form-label"></label>
+                <input asp-for="Input.PartialCancelHours" min="0" class="form-control" />
+                <span asp-validation-for="Input.PartialCancelHours" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <label asp-for="Input.PartialRefundPercent" class="form-label"></label>
+                <input asp-for="Input.PartialRefundPercent" type="number" min="0" max="100" step="0.01" class="form-control" />
+                <span asp-validation-for="Input.PartialRefundPercent" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="owner-form-section" aria-labelledby="check-in-policy-heading">
+        <h2 id="check-in-policy-heading">Check-in và vắng mặt</h2>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label asp-for="Input.EarlyCheckInMinutes" class="form-label"></label>
+                <input asp-for="Input.EarlyCheckInMinutes" min="0" class="form-control" />
+                <span asp-validation-for="Input.EarlyCheckInMinutes" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="Input.NoShowMinutes" class="form-label"></label>
+                <input asp-for="Input.NoShowMinutes" min="0" class="form-control" />
+                <span asp-validation-for="Input.NoShowMinutes" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary">Lưu chính sách</button>
+        <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId"
+           class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

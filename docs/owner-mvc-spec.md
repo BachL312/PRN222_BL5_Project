@@ -2,13 +2,13 @@
 
 Tài liệu này dùng để giao việc và nghiệm thu từng nhóm khi một người triển khai các màn **S29–S43**. Tất cả các nhóm dùng chung quy chuẩn MVC, phân quyền, xử lý dữ liệu và cách kiểm tra dưới đây.
 
-Nguồn nghiệp vụ là mục 3–5 của `SportsBookingDB.docx`. [Dự án](../SportBooking/SportBooking.csproj) dùng ASP.NET Core MVC trên .NET 8, EF Core 8 và SQL Server. [AppDbContext](../SportBooking/Models/AppDbContext.cs) đã có các entity nghiệp vụ. Các màn được triển khai bằng controller và Razor View trong dự án MVC hiện tại.
+Nguồn nghiệp vụ là mục 3–5 của `SportsBookingDB.docx`. Dự án dùng ASP.NET Core MVC trên .NET 8, EF Core 8 và SQL Server. [SportBooking.Web](../SportBooking/SportBooking.Web/SportBooking.Web.csproj) chứa controller và Razor View. [AppDbContext](../SportBooking/SportBooking.DAL/Models/AppDbContext.cs) thuộc DAL.
 
 ## 1. Phạm vi và thứ tự triển khai
 
 | Nhóm | Màn hình | Kết quả bàn giao |
 |---|---|---|
-| 0 | Nền dùng chung | Đăng nhập, kết nối dữ liệu, định tuyến và kiểm tra quyền Owner theo cơ sở |
+| 0 | Nền dùng chung | Xác thực chung, kết nối dữ liệu, định tuyến và kiểm tra quyền Owner theo cơ sở |
 | 1 | S29–S30 | Chọn cơ sở, sửa hồ sơ và điều khiển mở bán |
 | 2 | S31–S32 | Danh sách, bộ lọc, form sân và quản lý ảnh |
 | 3 | S33 | Xem, thêm, sửa và hủy lịch bảo trì |
@@ -27,17 +27,17 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 
 ### Tổ chức MVC
 
-- Đặt khu vực Owner trong `SportBooking/Areas/Owner`, với `Controllers`, `Views` và `ViewModels`. Đăng ký route cho Area trong [Program.cs](../SportBooking/Program.cs). Các controller trong khu vực dùng `[Area("Owner")]` và yêu cầu vai trò `Owner`.
-- Giữ entity và ánh xạ EF trong `Models`. Dùng ViewModel riêng cho form, bộ lọc và dữ liệu báo cáo. Post các trường được phép sửa, nạp entity theo phạm vi cơ sở rồi gán từng trường từ ViewModel.
-- Controller nhận yêu cầu, kiểm tra quyền và điều phối truy vấn hoặc cập nhật. Đưa phép tính báo cáo vào một service dùng chung cho S41–S43. Razor View hiển thị dữ liệu và phản hồi từ controller bằng Tag Helpers, layout và Bootstrap có sẵn.
-- Danh sách cơ sở là điểm vào của Owner. Các màn bên trong cơ sở mang `facilityId` trên route hoặc tham số rõ ràng. Dùng cùng một layout hoặc menu điều hướng trong khu vực Owner và hiển thị tên cơ sở đang thao tác.
-- Đặt tên mã nguồn theo nghiệp vụ bằng tiếng Anh, ví dụ `FacilitiesController`, `CourtEditViewModel` và `OwnerReportService`. Dùng tiếng Việt cho nhãn, lỗi và trạng thái trên giao diện. Giữ nguyên giá trị trạng thái trong SQL.
+- Trong `SportBooking.Web`, đặt controller ở `Controllers/Owner`, ViewModel ở `ViewModels/Owner` và Razor View ở `Views/Owner`. Route của khu vực Owner và đường dẫn tìm Razor View được cấu hình trong [Program.cs](../SportBooking/SportBooking.Web/Program.cs). Ưu tiên bổ sung vào file đang phụ trách chức năng.
+- Giữ entity và ánh xạ EF trong `SportBooking.DAL/Models`. Đặt dữ liệu nhập từ form và bộ lọc của màn hình trong `ViewModels`. Tái sử dụng kiểu dữ liệu hiện có phù hợp với form, bộ lọc và báo cáo. Khi lưu form, chỉ nhận các trường được phép sửa, nạp entity theo phạm vi cơ sở rồi gán từng trường được phép.
+- Controller nhận yêu cầu, kiểm tra quyền và điều phối truy vấn hoặc cập nhật. S41–S43 tái sử dụng logic tính báo cáo. Razor View hiển thị dữ liệu và phản hồi từ controller bằng Tag Helpers, layout và Bootstrap có sẵn.
+- Danh sách cơ sở tại `/Owner/Facilities` là điểm vào của Owner. Dùng tham số `id` trên route khi màn thao tác trực tiếp trên một cơ sở. Nếu `id` là mã tài nguyên con, truyền `facilityId` rõ ràng. Dùng layout hoặc menu điều hướng chung cho các màn Owner và hiển thị tên cơ sở đang thao tác.
+- Đặt tên mã nguồn theo nghiệp vụ bằng tiếng Anh, ví dụ `FacilitiesController` và `CourtEditViewModel`. Dùng tiếng Việt cho nhãn, lỗi và trạng thái trên giao diện. Giữ nguyên giá trị trạng thái trong SQL.
 
 ### Quyền truy cập
 
 - Lấy `UserId` từ phiên xác thực. Tài khoản phải ở trạng thái `Active` và có vai trò `Owner`. Khi dùng cookie, kiểm tra tài khoản và quyền còn hiệu lực để áp dụng thay đổi từ hệ thống quản trị.
 - Mọi truy vấn GET và POST có `facilityId` đều giới hạn bằng `Facilities.FacilityId` và `Facilities.OwnerId`. Khi thao tác tài nguyên con, kiểm tra thêm quan hệ của tài nguyên với cơ sở. Ví dụ sửa ảnh phải xác nhận cả ảnh thuộc sân và sân thuộc cơ sở của Owner.
-- Người chưa đăng nhập được chuyển đến trang đăng nhập. Tài khoản sai vai trò nhận phản hồi từ chối. ID cơ sở hoặc tài nguyên con nằm ngoài phạm vi được xử lý như tài nguyên không tìm thấy. Áp dụng cùng quy tắc cho trang báo cáo và bộ lọc sân.
+- Yêu cầu chưa xác thực chuyển đến trang đăng nhập chung. Tài khoản sai vai trò nhận phản hồi từ chối. ID cơ sở hoặc tài nguyên con nằm ngoài phạm vi được xử lý như tài nguyên không tìm thấy. Áp dụng cùng quy tắc cho trang báo cáo và bộ lọc sân.
 - Dùng POST và anti-forgery token cho mọi thao tác thay đổi dữ liệu. Dùng redirect sau khi lưu thành công. Khi dữ liệu sai, trả lại form với dữ liệu đã nhập, các lựa chọn và lỗi tương ứng.
 
 ### Dữ liệu và xử lý lỗi
@@ -53,15 +53,15 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 
 - Trang danh sách có tiêu đề, bộ lọc khi có yêu cầu, nút thao tác và thông báo khi chưa có dữ liệu. Giữ bộ lọc sau khi tìm kiếm. Bảng cần đọc được trên màn hình hẹp.
 - Form hiển thị tên trường, dữ liệu hợp lệ đã nhập và lỗi cạnh trường nếu có. Nút lưu, quay lại và thao tác đổi trạng thái phải có nhãn rõ ràng.
-- Trước khi bàn giao một nhóm, build dự án bằng `dotnet build SportBooking/SportBooking.csproj`. Chạy luồng chính trên SQL Server, ít nhất một trường hợp nhập sai và một trường hợp truy cập khác cơ sở. Với thao tác ghi, tải lại trang để kiểm tra dữ liệu đã được lưu đúng.
+- Trước khi bàn giao một nhóm, build dự án bằng `dotnet build SportBooking.slnx`. Chạy luồng chính trên SQL Server, ít nhất một trường hợp nhập sai và một trường hợp truy cập khác cơ sở. Với thao tác ghi, tải lại trang để kiểm tra dữ liệu đã được lưu đúng.
 
 ## 3. Chi tiết theo nhóm
 
 ### Nhóm 0 · Nền dùng chung
 
 - Đăng ký `AppDbContext` qua DI, dùng cấu hình kết nối theo môi trường và loại bỏ phần cấu hình kết nối cố định ghi đè cấu hình đã cấp.
-- Dùng cơ chế xác thực của dự án khi đã có. Nếu cần triển khai đăng nhập và đăng xuất cho khu vực Owner, tìm tài khoản theo email, kiểm tra mật khẩu bằng hàm xác minh mật khẩu đã băm và tạo phiên có `UserId` và vai trò từ `Users`, `UserRoles`, `Roles`. Dùng cùng cơ chế băm khi cấp tài khoản Staff ở S38.
-- Tạo route và bố cục cho Area Owner. Cài cách kiểm tra cơ sở dùng chung cho các controller để S29–S43 dùng cùng quy tắc truy cập.
+- Dùng luồng đăng nhập chung của dự án khi tích hợp khu vực Owner. Các màn Owner lấy `UserId` và vai trò từ phiên đã xác thực. Khi cấp tài khoản Staff ở S38, dùng cơ chế băm mật khẩu của dự án.
+- Dùng route của Area và bố cục dùng chung cho các màn Owner. Cài cách kiểm tra cơ sở dùng chung cho các controller để S29–S43 dùng cùng quy tắc truy cập.
 - Dữ liệu thử cần hai Owner với hai cơ sở đã được duyệt tương ứng, vai trò Owner và Staff, danh mục môn đang hoạt động. Cơ sở tham chiếu hồ sơ đã duyệt đúng chủ sở hữu theo khóa ngoại của schema.
 
 **Nghiệm thu.** Owner đăng nhập và mở được danh sách cơ sở. Tài khoản khác vai trò bị từ chối. Với hai Owner, thử tráo `facilityId` trên URL và POST để kiểm tra phạm vi dữ liệu.
@@ -71,7 +71,7 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 **Dữ liệu.** `Facilities`, `Courts`. Thông tin duyệt là dữ liệu tham chiếu từ `OwnerApplications`.
 
 - **S29** hiển thị mã, tên, địa chỉ và trạng thái của cơ sở thuộc Owner. Chọn một cơ sở để vào S30 và các mục cấu hình của cơ sở đó.
-- **S30** hiển thị và sửa tên, mô tả, địa chỉ, tỉnh/thành, phường/xã, điện thoại, email, ảnh bìa, giờ mở cửa và thông tin nhận tiền. Kiểm tra giờ mở nhỏ hơn giờ đóng. Bộ ba tên ngân hàng, số tài khoản và tên chủ tài khoản phải có đủ hoặc để trống cả ba.
+- **S30** hiển thị và sửa tên, mô tả, địa chỉ, tỉnh/thành, phường/xã, điện thoại, email, ảnh bìa, giờ mở cửa và thông tin nhận tiền. Hai giờ giống nhau nghĩa là mở 24/24. Giờ đóng sớm hơn giờ mở thuộc ngày hôm sau. Bộ ba tên ngân hàng, số tài khoản và tên chủ tài khoản phải có đủ hoặc để trống cả ba.
 - Owner có thể chuyển `Approved` hoặc `Inactive` sang `Active` khi có sân hoạt động với giá hợp lệ. Giá cơ bản dương là giá dự phòng của sân. Có thể chuyển `Active` sang `Inactive` để ngừng mở bán. Hiển thị lý do nếu cơ sở bị `Suspended`. Quyền đình chỉ và khôi phục thuộc Admin.
 - Tách form hồ sơ và thao tác đổi trạng thái. Khi cơ sở còn `Active`, áp dụng cùng điều kiện mở bán nếu sửa hoặc ngừng sân cuối cùng đủ điều kiện. Owner có thể ngừng mở bán cơ sở trước khi thực hiện thay đổi đó.
 
@@ -83,8 +83,9 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 
 - **S31** liệt kê sân theo cơ sở và lọc theo môn, trạng thái. Hiển thị mã, tên, môn, giá cơ bản và trạng thái.
 - **S32** thêm và sửa mã sân, tên, môn, mô tả, mặt sân, kích thước, trong nhà/ngoài trời, sức chứa nếu có, giá cơ bản và trạng thái `Active`, `Inactive`, `Maintenance`. Mã duy nhất trong cơ sở, giá cơ bản lớn hơn 0, sức chứa nếu nhập phải lớn hơn 0. Chọn môn đang hoạt động cho sân mới hoặc khi đổi môn.
-- Quản lý nhiều ảnh của một sân, thứ tự hiển thị và tối đa một ảnh chính. Bản đầu dùng URL ảnh HTTP hoặc HTTPS và kiểm tra độ dài theo cột `ImageUrl`. Hỗ trợ thêm, sửa, bỏ ảnh và đổi ảnh chính. Cập nhật ảnh chính nhất quán trong một giao dịch và đáp ứng chỉ mục duy nhất có lọc của SQL Server.
-- SQL Server hỗ trợ nhiều ảnh mỗi sân. `AppDbContext` hiện ánh xạ `CourtImage` một-một qua `Court.CourtImage`. Chỉnh navigation và mapping thành một-nhiều trước khi làm form ảnh, giữ khóa ngoại và chỉ mục ảnh chính hiện hữu.
+- Nhập cả hai giờ để dùng lịch riêng cho sân hoặc để trống cả hai để kế thừa giờ của cơ sở. Hai giờ giống nhau nghĩa là mở 24/24. Giờ đóng sớm hơn giờ mở thuộc ngày hôm sau.
+- Quản lý nhiều ảnh của một sân, thứ tự hiển thị và tối đa một ảnh chính. Lưu đường dẫn HTTP/HTTPS. Liên kết chia sẻ Google Drive mở ảnh trên Drive. Hỗ trợ thêm, sửa, bỏ ảnh và đổi ảnh chính. Cập nhật ảnh chính nhất quán trong một giao dịch và đáp ứng chỉ mục duy nhất có lọc của SQL Server.
+- SQL Server và `AppDbContext` hỗ trợ nhiều ảnh mỗi sân qua `Court.CourtImages`. Khóa ngoại gắn ảnh với sân và chỉ mục có điều kiện giới hạn mỗi sân có tối đa một ảnh chính.
 - Dùng trạng thái để ngừng sử dụng một sân đã có dữ liệu nghiệp vụ.
 
 **Nghiệm thu.** Thêm được sân, lọc theo môn và trạng thái, phát hiện mã trùng trong cơ sở. Một sân lưu được hai ảnh, đổi ảnh chính thành công và truy vấn trả về đúng thứ tự.
@@ -105,9 +106,9 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 **Dữ liệu.** `CourtPricingRules`, `Courts`.
 
 - **S34** liệt kê quy tắc và lịch áp dụng theo sân. Hiển thị loại, ngày hoặc thứ, khung giờ, mốc hiệu lực, giá theo giờ và trạng thái.
-- **S35** thêm và sửa hai loại `Weekly` và `SpecialDate`. `Weekly` dùng thứ từ 0 đến 6 theo quy ước Chủ nhật là 0. `SpecialDate` dùng ngày cụ thể. Hai kiểu lưu các trường đúng theo ràng buộc SQL và xóa giá trị của trường không áp dụng khi đổi loại.
-- Giá theo giờ lớn hơn 0. Giờ bắt đầu nhỏ hơn giờ kết thúc. Ngày kết thúc hiệu lực nếu có phải từ ngày bắt đầu trở đi, được tính bao gồm trong khoảng hiệu lực. Ngày đặc biệt phải nằm trong khoảng hiệu lực.
-- Thứ tự áp dụng là ngày đặc biệt, giá theo tuần, rồi giá cơ bản. Trong các quy tắc đang hoạt động trên cùng sân, chặn trùng khung giờ ở cùng loại khi chúng có ngày áp dụng chung. Với quy tắc tuần, kiểm tra cùng thứ và có ít nhất một ngày đó trong phần giao của hai khoảng hiệu lực. Với ngày đặc biệt, kiểm tra cùng ngày. Loại trừ chính bản ghi đang sửa.
+- **S35** thêm và sửa hai loại `Weekly` và `SpecialDate`. `Weekly` dùng thứ từ 0 đến 6 theo quy ước Chủ nhật là 0, hoặc 7 cho cả tuần. `SpecialDate` dùng ngày cụ thể. Hai kiểu lưu các trường đúng theo ràng buộc SQL và xóa giá trị của trường không áp dụng khi đổi loại.
+- Giá theo giờ lớn hơn 0. Giờ kết thúc phải khác giờ bắt đầu và thuộc hôm sau nếu sớm hơn. Kiểm tra ngày trong tuần, ngày đặc biệt và hiệu lực theo ngày bắt đầu khung giờ. Ngày kết thúc hiệu lực được tính bao gồm và ngày đặc biệt phải nằm trong khoảng hiệu lực.
+- Thứ tự áp dụng là ngày đặc biệt, giá theo tuần, rồi giá cơ bản. Chặn các khung giá cùng loại đang hoạt động chồng lấn trên cùng sân, kể cả phần kéo dài sang hôm sau. Loại trừ chính bản ghi đang sửa.
 
 **Nghiệm thu.** Lưu được hai loại giá. Từ chối hai quy tắc tuần có ngày và giờ giao nhau, hoặc hai quy tắc ngày đặc biệt cùng ngày có giờ giao nhau. Cho phép khung giờ liền kề và cho phép giá đặc biệt phủ lên khung tuần do khác mức ưu tiên.
 
@@ -145,7 +146,7 @@ Các luồng đặt sân, vận hành đơn, thu tiền và hoàn tiền cung c�
 
 ### Nhóm 8 · Báo cáo chi tiết · S42–S43
 
-**Dữ liệu.** `Bookings`, `Payments`, `Courts`, `Facilities`, `CourtMaintenanceSchedules`. Dùng một service báo cáo, lọc theo cơ sở, khoảng ngày và sân. Chuyển khoảng ngày nhập theo giờ Việt Nam thành UTC, lấy từ đầu ngày bắt đầu đến trước đầu ngày sau ngày kết thúc. Giao diện hiển thị ngày địa phương.
+**Dữ liệu.** `Bookings`, `Payments`, `Courts`, `Facilities`, `CourtMaintenanceSchedules`. Lọc theo cơ sở, khoảng ngày và sân. Chuyển khoảng ngày nhập theo giờ Việt Nam thành UTC, lấy từ đầu ngày bắt đầu đến trước đầu ngày sau ngày kết thúc. Giao diện hiển thị ngày địa phương.
 
 SQL Server cục bộ hiện có các bảng nghiệp vụ và chưa có ba view báo cáo đề cập trong tài liệu gốc. Truy vấn từ các bảng trên qua EF Core để các màn báo cáo chạy được với schema đang có. Các định nghĩa về ngày ghi nhận và tỷ lệ sử dụng dưới đây là quy ước triển khai của đặc tả này.
 
@@ -164,7 +165,7 @@ Quy về sân qua `Payments.BookingId → Bookings.CourtId`. Hiển thị tổng
 
 - Lượt đặt là số đơn theo ngày địa phương của `StartDateTime`. Hiển thị phân rã trạng thái để phân biệt đơn hủy, hết hạn và đơn thực sự sử dụng.
 - Số phút sử dụng lấy khoảng thực tế từ check-in đến check-out của các đơn `CheckedIn`, `AwaitingPayment` hoặc `Completed`. Với đơn đang sử dụng, lấy đến thời điểm tính báo cáo. Cắt khoảng sử dụng theo giờ khả dụng trong kỳ và gộp phần giao nhau trên cùng sân để tránh tính hai lần.
-- Số phút khả dụng là giờ mở cửa của các sân trong phạm vi lọc, tính từ khi sân được tạo, trừ phần lịch bảo trì chưa hủy giao với giờ mở cửa. Gộp các khoảng bảo trì giao nhau trước khi trừ. Đây là ước tính dựa trên giờ hoạt động hiện lưu của cơ sở. Hiển thị cơ sở tính này ở báo cáo.
+- Số phút khả dụng là giờ mở cửa của các sân trong phạm vi lọc, tính từ khi sân được tạo, trừ phần lịch bảo trì chưa hủy giao với giờ mở cửa. Gộp các khoảng bảo trì giao nhau trước khi trừ. Đây là ước tính dựa trên giờ hoạt động hiện tại của từng sân. Hiển thị cách tính này ở báo cáo.
 - Tỷ lệ sử dụng bằng số phút sử dụng chia số phút khả dụng nhân 100. Khi không có phút khả dụng, hiển thị trạng thái không có dữ liệu tính tỷ lệ. Giờ cao điểm xếp theo tổng phút sử dụng trong từng khung giờ địa phương và chia đúng số phút khi một đơn đi qua nhiều khung giờ.
 - Cả hai báo cáo chấp nhận lọc sân đã ngừng hoạt động để xem lịch sử. Thông báo khi kỳ lọc không hợp lệ hoặc không có dữ liệu. Giữ bộ lọc hiện tại trên trang.
 
@@ -176,7 +177,7 @@ Quy về sân qua `Payments.BookingId → Bookings.CourtId`. Hiển thị tổng
 
 ### Nhóm 9 · Dashboard · S41
 
-**Dữ liệu.** Kết quả tổng hợp từ service báo cáo nhóm 8.
+**Dữ liệu.** Kết quả tổng hợp từ báo cáo nhóm 8.
 
 - Hiển thị tên cơ sở và kỳ dữ liệu, tổng doanh thu, dòng tiền ròng, lượt đặt, tỷ lệ sử dụng và khung giờ cao điểm khi có dữ liệu.
 - Dùng lại kết quả tính của S42–S43. Liên kết đến hai báo cáo chi tiết và truyền cùng cơ sở, kỳ và sân nếu có bộ lọc.
@@ -190,12 +191,12 @@ Thay phần trong ngoặc vuông bằng nhóm cần làm. Gửi kèm đường d
 
 > Hãy triển khai **nhóm [số và tên]**, gồm **[mã màn hình]**, trong dự án SportBooking. Đọc `docs/owner-mvc-spec.md` và dùng quy chuẩn chung ở mục 2, nghiệp vụ và tiêu chí nghiệm thu của nhóm ở mục 3.
 >
-> Kiểm tra các controller, view và model đã có để tái sử dụng hạ tầng từ các nhóm trước. Triển khai luồng hoàn chỉnh từ route, ViewModel và giao diện đến đọc hoặc ghi SQL Server. Áp dụng kiểm tra quyền cơ sở cho mọi đường dẫn và thao tác liên quan.
+> Ưu tiên cập nhật controller, model và view đang phụ trách chức năng. Thêm controller Owner vào `Controllers/Owner` và Razor View vào `Views/Owner` trong `SportBooking.Web`. Triển khai luồng hoàn chỉnh từ route và giao diện đến đọc hoặc ghi SQL Server. Áp dụng kiểm tra quyền cơ sở cho mọi đường dẫn và thao tác liên quan.
 >
 > Build, kiểm tra luồng chính, trường hợp dữ liệu sai và trường hợp khác cơ sở. Khi bàn giao, liệt kê màn hình đã làm, đường dẫn để mở, kết quả kiểm tra và các quyết định hoặc hạn chế kỹ thuật còn ảnh hưởng đến nhóm.
 
 ## 5. Các quyết định cần giữ nhất quán khi yêu cầu code
 
-- Bố cục `Areas/Owner`, việc dùng URL ảnh cho bản đầu, cách đánh số thứ trong tuần và định nghĩa báo cáo ở nhóm 8 là quy ước được chọn cho đợt triển khai này.
+- Việc dùng URL ảnh cho bản đầu, cách đánh số thứ trong tuần và định nghĩa báo cáo ở nhóm 8 là quy ước được chọn cho đợt triển khai này.
 - Cơ sở dữ liệu cục bộ tại thời điểm lập đặc tả đã có bốn vai trò nhưng chưa có bản ghi `Users` và `Facilities`. Chuẩn bị dữ liệu thử riêng cho kiểm tra quyền và báo cáo.
 - Khi thay đổi một quy tắc đã dùng ở nhiều màn, cập nhật chỗ xử lý dùng chung và mục nghiệp vụ tương ứng trong tài liệu này để các yêu cầu code sau có cùng căn cứ.

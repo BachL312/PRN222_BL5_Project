@@ -1,0 +1,31 @@
+@model (string Title, string Column, IEnumerable<(string Label, FinancialTotals Totals)> Rows)
+
+<section class="owner-panel mb-3">
+    <h2 class="h5 m-0 p-3">@Model.Title</h2>
+    <div class="table-responsive">
+        <table class="table owner-table">
+            <caption class="visually-hidden">@Model.Title</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@Model.Column</th>
+                    <th scope="col" class="text-end">Doanh thu (₫)</th>
+                    <th scope="col" class="text-end">Tiền vào (₫)</th>
+                    <th scope="col" class="text-end">Tiền hoàn (₫)</th>
+                    <th scope="col" class="text-end">Dòng tiền ròng (₫)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <th scope="row" class="text-nowrap">@row.Label</th>
+                        <td class="text-end text-nowrap">@OwnerReportFormat.Amount(row.Totals.Revenue)</td>
+                        <td class="text-end text-nowrap">@OwnerReportFormat.Amount(row.Totals.Inflow)</td>
+                        <td class="text-end text-nowrap">@OwnerReportFormat.Amount(row.Totals.Refunds)</td>
+                        <td class="text-end text-nowrap">@OwnerReportFormat.Amount(row.Totals.NetCash)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

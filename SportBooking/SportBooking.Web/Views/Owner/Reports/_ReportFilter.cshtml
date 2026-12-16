@@ -1,0 +1,39 @@
+@model ReportHeader
+@{
+    var courts = new SelectList(Model.Courts, nameof(ReportCourt.CourtId), nameof(ReportCourt.Label));
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng báo cáo">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+<form asp-action="@Model.Action" asp-route-id="@Model.FacilityId" method="get"
+      class="owner-panel owner-profile mb-3" aria-label="Bộ lọc báo cáo">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="CourtId" class="form-label">Sân</label>
+            <select asp-for="CourtId" asp-items="courts" class="form-select">
+                <option value="">Tất cả sân</option>
+            </select>
+            <span asp-validation-for="CourtId" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="FromDate" class="form-label">Từ ngày</label>
+            <input asp-for="FromDate" asp-format="{0:yyyy-MM-dd}" type="date" required class="form-control" />
+            <span asp-validation-for="FromDate" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="ToDate" class="form-label">Đến ngày</label>
+            <input asp-for="ToDate" asp-format="{0:yyyy-MM-dd}" type="date" required class="form-control" />
+            <span asp-validation-for="ToDate" class="text-danger small"></span>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn owner-button-primary">Xem báo cáo</button>
+            <a asp-action="@Model.Action" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Về kỳ mặc định</a>
+        </div>
+    </div>
+</form>

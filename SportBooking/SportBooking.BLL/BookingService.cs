@@ -80,17 +80,18 @@ public sealed class BookingService(Repository repository, AccessService access)
         var start = VietnamTime.Utc(input.Start);
         var end = VietnamTime.Utc(input.End);
         var duration = (input.End - input.Start).TotalMinutes;
-        if (p.SlotMinutes <= 0 || start <= DateTime.UtcNow || input.Start.Date != input.End.Date ||
+        if (p.SlotMinutes <= 0 || start <= DateTime.UtcNow ||
             input.Start.Date > VietnamTime.Now.Date.AddDays(p.MaxAdvanceDays) || duration < p.MinBookingMinutes || duration > p.MaxBookingMinutes ||
             input.Start.TimeOfDay.Ticks % (p.SlotMinutes * TimeSpan.TicksPerMinute) != 0 || input.End.TimeOfDay.Ticks % (p.SlotMinutes * TimeSpan.TicksPerMinute) != 0 ||
             input.Start.Second != 0 || input.End.Second != 0)
         {
-            throw new BusinessException($"Chọn giờ trong tương lai, cùng ngày, theo bước {p.SlotMinutes} phút; thời lượng {p.MinBookingMinutes}–{p.MaxBookingMinutes} phút và đặt trước tối đa {p.MaxAdvanceDays} ngày.");
+            throw new BusinessException($"Chọn giờ trong tương lai theo bước {p.SlotMinutes} phút. Thời lượng {p.MinBookingMinutes}–{p.MaxBookingMinutes} phút và đặt trước tối đa {p.MaxAdvanceDays} ngày.");
         }
 
-        if (TimeOnly.FromDateTime(input.Start) < court.Facility.OpeningTime || TimeOnly.FromDateTime(input.End) > court.Facility.ClosingTime)
+        var hours = OperatingHours.For(court);
+        if (!hours.Contains(input.Start, input.End))
         {
-            throw new BusinessException("Khung giờ nằm ngoài giờ mở cửa.");
+            throw new BusinessException($"Khung giờ nằm ngoài giờ mở cửa của sân ({hours}).");
         }
 
         await RequireAvailableAsync(court.CourtId, start, end, except);
@@ -391,9 +392,9 @@ public sealed class BookingService(Repository repository, AccessService access)
         var p = Snapshot(b);
         var end = VietnamTime.Utc(newEnd);
         var localStart = VietnamTime.Local(b.StartDateTime);
-        if (b.Status != "CheckedIn" || end <= b.EndDateTime || newEnd.Date != localStart.Date ||
+        if (b.Status != "CheckedIn" || end <= b.EndDateTime || p.SlotMinutes <= 0 ||
             (end - b.StartDateTime).TotalMinutes > p.MaxBookingMinutes || newEnd.TimeOfDay.Ticks % (p.SlotMinutes * TimeSpan.TicksPerMinute) != 0 || newEnd.Second != 0 ||
-            TimeOnly.FromDateTime(newEnd) > b.Facility.ClosingTime)
+            !OperatingHours.For(b.Court).Contains(localStart, newEnd))
         {
             throw new BusinessException("Thời gian gia hạn không phù hợp chính sách hoặc trạng thái đơn.");
         }

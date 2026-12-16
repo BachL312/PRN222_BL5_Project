@@ -1,0 +1,153 @@
+@using System.Globalization
+@model PricingListViewModel
+@{
+    ViewData["Title"] = "Quy tắc giá";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var courts = new SelectList(Model.Courts, nameof(PricingCourtOption.CourtId), nameof(PricingCourtOption.Label));
+    var priceCulture = CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng quy tắc giá">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>Quy tắc giá</h1>
+        <p class="owner-location">@Model.FacilityName</p>
+    </div>
+    @if (Model.Courts.Count > 0)
+    {
+        <a asp-action="Create" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.CourtId"
+           class="btn owner-button-primary">Thêm quy tắc giá</a>
+    }
+</header>
+
+@if (Model.Courts.Count > 0)
+{
+    <section class="owner-panel owner-profile mb-3" aria-label="Bộ lọc quy tắc giá">
+        <form asp-action="Index" asp-route-id="@Model.FacilityId" method="get">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-5">
+                    <label asp-for="CourtId" class="form-label">Sân</label>
+                    <select asp-for="CourtId" asp-items="courts" class="form-select">
+                        <option value="">Tất cả sân</option>
+                    </select>
+                    <span asp-validation-for="CourtId" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-4">
+                    <label asp-for="Date" class="form-label">Ngày xem giá</label>
+                    <input asp-for="Date" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                    <span asp-validation-for="Date" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-3 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn owner-button-primary">Xem</button>
+                    <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Xóa bộ lọc</a>
+                </div>
+            </div>
+        </form>
+        @if (Model.DailyRates.Count == 0 && ViewData.ModelState.IsValid)
+        {
+            <p class="owner-form-note mt-3 mb-0">Chọn sân và ngày để xem giá theo từng khung giờ.</p>
+        }
+    </section>
+}
+
+@if (Model.DailyRates.Count > 0)
+{
+    <section class="owner-panel mb-3" aria-labelledby="daily-pricing-title">
+        <div class="p-3">
+            <h2 id="daily-pricing-title" class="h5 mb-1">Giá áp dụng ngày @Model.Date!.Value.ToString("dd/MM/yyyy")</h2>
+            <p class="owner-form-note mb-0">Trong giờ mở cửa, ưu tiên giá ngày đặc biệt, sau đó đến giá theo tuần và giá cơ bản.</p>
+        </div>
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Khung giờ (giờ Việt Nam)</th>
+                        <th scope="col">Quy tắc áp dụng</th>
+                        <th scope="col" class="text-end">Giá theo giờ (₫)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var period in Model.DailyRates)
+                    {
+                        <tr>
+                            <th scope="row" class="text-nowrap">
+                                @period.Start.ToString("HH:mm:ss") – @period.End.ToString("HH:mm:ss")@(period.End.Date > period.Start.Date ? " hôm sau" : "")
+                            </th>
+                            <td>@(period.RuleName ?? "Giá cơ bản")</td>
+                            <td class="text-end text-nowrap">@period.PricePerHour.ToString("#,0.##", priceCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<section class="owner-panel" aria-labelledby="pricing-rules-title">
+    <h2 id="pricing-rules-title" class="h5 m-0 p-3">Danh sách quy tắc</h2>
+    @if (Model.Rules.Count == 0)
+    {
+        <div class="owner-empty border-top">
+            @if (Model.Courts.Count == 0)
+            {
+                <p>Cơ sở chưa có sân. <a asp-controller="Courts" asp-action="Create" asp-route-id="@Model.FacilityId">Thêm sân</a></p>
+            }
+            else
+            {
+                <p>Chưa có quy tắc giá cho phạm vi đã chọn.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Quy tắc</th>
+                        <th scope="col">Lịch áp dụng</th>
+                        <th scope="col">Hiệu lực</th>
+                        <th scope="col" class="text-end">Giá theo giờ (₫)</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rule in Model.Rules)
+                    {
+                        var day = rule.RuleType == PricingRuleType.Weekly && rule.DayOfWeek is byte weekday && weekday <= PricingRuleType.AllDays
+                            ? PricingRuleType.Weekdays[weekday]
+                            : rule.SpecialDate?.ToString("dd/MM/yyyy");
+                        <tr>
+                            <th scope="row">
+                                <span class="owner-facility-name">@rule.RuleName</span>
+                                <span class="owner-location">@rule.CourtName</span>
+                            </th>
+                            <td class="text-nowrap">
+                                @PricingRuleType.Labels.GetValueOrDefault(rule.RuleType, "Chưa xác định") · @day
+                                <div class="owner-code">@rule.StartTime.ToString("HH:mm:ss") – @rule.EndTime.ToString("HH:mm:ss")@(rule.EndTime < rule.StartTime ? " hôm sau" : "")</div>
+                            </td>
+                            <td class="text-nowrap">
+                                @rule.EffectiveFrom.ToString("dd/MM/yyyy")
+                                <div class="owner-code">@(rule.EffectiveTo is DateOnly end ? $"đến hết {end:dd/MM/yyyy}" : "Không giới hạn ngày kết thúc")</div>
+                            </td>
+                            <td class="text-end text-nowrap">@rule.PricePerHour.ToString("#,0.##", priceCulture)</td>
+                            <td>
+                                <span class="owner-status @(rule.IsActive ? "is-active" : "is-inactive")">
+                                    @(rule.IsActive ? "Đang áp dụng" : "Ngừng áp dụng")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@rule.PricingRuleId" asp-route-facilityId="@Model.FacilityId"
+                                   class="btn owner-button-secondary text-nowrap">Sửa quy tắc</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

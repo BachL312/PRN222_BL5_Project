@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SportBooking.BLL.Owner;
 using SportBooking.DAL;
 using SportBooking.Models;
 
@@ -20,6 +21,7 @@ public static class ServiceRegistration
         services.AddScoped<PlatformService>();
         services.AddScoped<SettingsService>();
         services.AddScoped<OwnerFacilityService>();
+        services.AddScoped<OwnerReports>();
         services.AddScoped<BootstrapService>();
         services.AddScoped<DatabaseSetup>();
         return services;

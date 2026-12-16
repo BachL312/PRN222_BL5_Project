@@ -1,0 +1,48 @@
+@model OwnerDashboardPage
+@{
+    var summary = Model.Summary!;
+    var totals = summary.Financial.Totals;
+    var usage = summary.Usage;
+    var cancelled = usage.StatusCounts.FirstOrDefault(item => item.Status == "Cancelled")?.Count ?? 0;
+    var peak = usage.PeakHours.FirstOrDefault();
+}
+
+@if (summary.Financial.ByDay.Count == 0 && usage.TotalBookings == 0 && peak is null)
+{
+    <p class="owner-panel owner-empty">Không có đơn đặt hoặc giao dịch đã xác nhận trong kỳ đã chọn.</p>
+}
+
+<dl class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-3">
+    <div class="col"><div class="owner-panel p-3 h-100">
+        <dt>Doanh thu</dt>
+        <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(totals.Revenue) ₫</dd>
+    </div></div>
+    <div class="col"><div class="owner-panel p-3 h-100">
+        <dt>Dòng tiền ròng</dt>
+        <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(totals.NetCash) ₫</dd>
+    </div></div>
+    <div class="col"><div class="owner-panel p-3 h-100">
+        <dt>Lượt đặt</dt>
+        <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(usage.TotalBookings)</dd>
+        <dd class="owner-form-note mb-0">@OwnerReportFormat.Amount(cancelled) lượt đã hủy</dd>
+    </div></div>
+    <div class="col"><div class="owner-panel p-3 h-100">
+        <dt>Tỷ lệ sử dụng</dt>
+        <dd class="fs-5 mb-0">@OwnerReportFormat.Percentage(usage.Utilization)</dd>
+    </div></div>
+</dl>
+
+<section class="owner-panel p-3" aria-labelledby="dashboard-peak-heading">
+    <h2 id="dashboard-peak-heading" class="h5">Giờ cao điểm</h2>
+    @if (peak is not null)
+    {
+        <p class="mb-0">
+            <strong>@peak.Label</strong>
+            <span class="owner-form-note">· @OwnerReportFormat.Amount(peak.UsedMinutes) phút sử dụng</span>
+        </p>
+    }
+    else
+    {
+        <p class="owner-form-note mb-0">Không có thời gian sử dụng trong kỳ đã chọn.</p>
+    }
+</section>

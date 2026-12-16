@@ -6,3 +6,6 @@
 .vs/
 *.user
 *.suo
+
+# Images copied from the previous storage in local SQL Server
+/SportBooking/SportBooking.Web/App_Data/legacy-images/

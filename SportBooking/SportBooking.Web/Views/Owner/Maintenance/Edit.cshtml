@@ -1,0 +1,73 @@
+@model MaintenanceEditViewModel
+@{
+    var editing = Model.MaintenanceId.HasValue;
+    ViewData["Title"] = editing ? "Sửa lịch bảo trì" : "Thêm lịch bảo trì";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var courts = new SelectList(Model.Courts, nameof(MaintenanceCourtOption.CourtId), nameof(MaintenanceCourtOption.Label));
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng bảo trì">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.Input.CourtId">← Lịch bảo trì</a>
+</nav>
+<header class="owner-page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+@if (TempData["MaintenanceError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(Model.MaintenanceId ?? Model.FacilityId)"
+      asp-route-facilityId="@(editing ? Model.FacilityId : (int?)null)"
+      method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @if (editing)
+    {
+        <input asp-for="Input.Version" type="hidden" />
+    }
+    <p class="owner-form-note">Nhập thời gian theo giờ Việt Nam (UTC+7).</p>
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Input.CourtId" class="form-label"></label>
+            <select asp-for="Input.CourtId" asp-items="courts" class="form-select">
+                <option value="">Chọn sân</option>
+            </select>
+            <span asp-validation-for="Input.CourtId" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.StartsAt" class="form-label"></label>
+            <input asp-for="Input.StartsAt" type="datetime-local" step="1" class="form-control" />
+            <span asp-validation-for="Input.StartsAt" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.EndsAt" class="form-label"></label>
+            <input asp-for="Input.EndsAt" type="datetime-local" step="1" class="form-control" />
+            <span asp-validation-for="Input.EndsAt" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Reason" class="form-label"></label>
+            <textarea asp-for="Input.Reason" rows="3" class="form-control"></textarea>
+            <span asp-validation-for="Input.Reason" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary" disabled="@(Model.Courts.Count == 0)">Lưu lịch</button>
+        <a asp-action="Index" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.Input.CourtId"
+           class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@if (editing)
+{
+    <form asp-action="Cancel" asp-route-id="@Model.MaintenanceId" asp-route-facilityId="@Model.FacilityId"
+          method="post" class="mt-3">
+        <input name="version" type="hidden" value="@Model.Input.Version" />
+        <button type="submit" class="btn owner-button-danger">Hủy lịch bảo trì</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

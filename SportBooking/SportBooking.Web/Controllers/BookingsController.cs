@@ -22,7 +22,7 @@ public sealed class BookingsController(SportBooking.BLL.BookingService bookings,
             return BadRequest();
         }
 
-        return View(nameof(Cancel), await bookings.DetailsAsync(Actor, id));
+        return View(await bookings.DetailsAsync(Actor, id));
     }
 
     [HttpPost]
