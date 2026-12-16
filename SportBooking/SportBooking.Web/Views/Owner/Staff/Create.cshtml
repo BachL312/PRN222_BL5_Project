@@ -1,0 +1,83 @@
+@model StaffProvisionViewModel
+@{
+    ViewData["Title"] = "Thêm nhân viên";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng nhân viên">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId">← Danh sách nhân viên</a>
+</nav>
+<header class="owner-page-header">
+    <h1>Thêm nhân viên</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+<form asp-action="Create" asp-route-id="@Model.FacilityId" method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label asp-for="Input.CreateAccount" class="form-label"></label>
+            <select asp-for="Input.CreateAccount" class="form-select">
+                <option value="false">Phân công tài khoản có sẵn</option>
+                <option value="true">Tạo tài khoản mới</option>
+            </select>
+            <span asp-validation-for="Input.CreateAccount" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.Email" class="form-label"></label>
+            <input asp-for="Input.Email" type="email" autocomplete="off" class="form-control" />
+            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+        </div>
+        <div class="col-12" id="new-staff-account-fields">
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Input.FullName" class="form-label"></label>
+                    <input asp-for="Input.FullName" maxlength="100" class="form-control" />
+                    <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Input.PhoneNumber" class="form-label"></label>
+                    <input asp-for="Input.PhoneNumber" type="tel" maxlength="15" class="form-control" />
+                    <span asp-validation-for="Input.PhoneNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Input.Password" class="form-label"></label>
+                    <input asp-for="Input.Password" type="password" autocomplete="new-password"
+                           minlength="8" maxlength="128" aria-describedby="staff-password-hint" class="form-control" />
+                    <div id="staff-password-hint" class="form-text">Từ 8 đến 128 ký tự.</div>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.EmployeeCode" class="form-label"></label>
+            <input asp-for="Input.EmployeeCode" class="form-control" />
+            <span asp-validation-for="Input.EmployeeCode" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.Position" class="form-label"></label>
+            <input asp-for="Input.Position" class="form-control" />
+            <span asp-validation-for="Input.Position" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary">Lưu phân công</button>
+        <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const accountMode = document.getElementById('Input_CreateAccount');
+        const accountFields = document.getElementById('new-staff-account-fields');
+        function showStaffAccountFields() {
+            accountFields.hidden = accountMode.value !== 'true';
+            for (const input of accountFields.querySelectorAll('input')) {
+                input.disabled = accountFields.hidden;
+            }
+        }
+        accountMode.addEventListener('change', showStaffAccountFields);
+        showStaffAccountFields();
+    </script>
+}

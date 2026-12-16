@@ -310,6 +310,8 @@ public partial class AppDbContext : DbContext
             entity.HasIndex(e => new { e.CourtId, e.FacilityId }, "UQ_Courts_Facility").IsUnique();
 
             entity.Property(e => e.BasePrice).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.OpeningTime).HasColumnType("time(0)");
+            entity.Property(e => e.ClosingTime).HasColumnType("time(0)");
             entity.Property(e => e.CourtCode)
                 .HasMaxLength(20)
                 .IsUnicode(false);
@@ -477,20 +479,23 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.FacilityId, "UQ__Facility__5FB08A75DC3B0ED0").IsUnique();
 
+            // Send explicit zero values for policy settings that permit zero.
             entity.Property(e => e.DepositPercent)
                 .HasDefaultValue(30m)
-                .HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.EarlyCheckInMinutes).HasDefaultValue(15);
-            entity.Property(e => e.FreeCancelHours).HasDefaultValue(24);
+                .HasColumnType("decimal(5, 2)")
+                .ValueGeneratedNever();
+            entity.Property(e => e.EarlyCheckInMinutes).HasDefaultValue(15).ValueGeneratedNever();
+            entity.Property(e => e.FreeCancelHours).HasDefaultValue(24).ValueGeneratedNever();
             entity.Property(e => e.HoldMinutes).HasDefaultValue(30);
-            entity.Property(e => e.MaxAdvanceDays).HasDefaultValue(30);
+            entity.Property(e => e.MaxAdvanceDays).HasDefaultValue(30).ValueGeneratedNever();
             entity.Property(e => e.MaxBookingMinutes).HasDefaultValue(360);
             entity.Property(e => e.MinBookingMinutes).HasDefaultValue(60);
-            entity.Property(e => e.NoShowMinutes).HasDefaultValue(30);
-            entity.Property(e => e.PartialCancelHours).HasDefaultValue(6);
+            entity.Property(e => e.NoShowMinutes).HasDefaultValue(30).ValueGeneratedNever();
+            entity.Property(e => e.PartialCancelHours).HasDefaultValue(6).ValueGeneratedNever();
             entity.Property(e => e.PartialRefundPercent)
                 .HasDefaultValue(50m)
-                .HasColumnType("decimal(5, 2)");
+                .HasColumnType("decimal(5, 2)")
+                .ValueGeneratedNever();
             entity.Property(e => e.SlotMinutes).HasDefaultValue(30);
             entity.Property(e => e.UpdatedAt)
                 .HasPrecision(0)

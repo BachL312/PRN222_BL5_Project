@@ -1,92 +1,151 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SportBooking.BLL.Owner;
+using SportBooking.Constants;
 using SportBooking.DAL;
+using SportBooking.Helpers;
 using SportBooking.Models;
-using SportBooking.Areas.Owner.ViewModels;
 
 namespace SportBooking.BLL;
 
-// Existing S29/S30 functionality is retained; new Owner configuration is out of scope.
 public sealed class OwnerFacilityService(Repository repository, AccessService access)
 {
-    public Task<List<FacilityListItemViewModel>> ListAsync(int actor) => repository.Query<Facility>().AsNoTracking()
-        .Where(f => f.OwnerId == actor).OrderBy(f => f.FacilityName).Select(f => new FacilityListItemViewModel(f.FacilityId,
-            f.FacilityCode, f.FacilityName, f.Address, f.Ward, f.Province, f.Status)).ToListAsync();
+    public Task<bool> OwnsAsync(int actor, int id, CancellationToken cancellationToken) =>
+        OwnedFacilities(actor).AnyAsync(facility => facility.FacilityId == id, cancellationToken);
 
-    private async Task<Facility> Find(int actor, int id) => await repository.Query<Facility>().SingleOrDefaultAsync(f => f.FacilityId == id && f.OwnerId == actor)
-        ?? throw new BusinessException("Không tìm thấy cơ sở thuộc quyền sở hữu của bạn.");
+    public Task<List<FacilityListItem>> ListAsync(int actor, CancellationToken cancellationToken) =>
+        OwnedFacilities(actor).AsNoTracking()
+            .OrderBy(facility => facility.FacilityName).ThenBy(facility => facility.FacilityId)
+            .Select(facility => new FacilityListItem(facility.FacilityId, facility.FacilityCode,
+                facility.FacilityName, facility.Address, facility.Ward, facility.Province, facility.Status))
+            .ToListAsync(cancellationToken);
 
-    public async Task<FacilityDetailsViewModel> DetailsAsync(int actor, int id)
+    public async Task<FacilityDetails?> DetailsAsync(int actor, int id, CancellationToken cancellationToken)
     {
-        var f = await Find(actor, id);
-        return new(f.FacilityId, f.FacilityCode, f.FacilityName, f.Status, f.SuspensionReason,
-            FacilityProfileViewModel.IsWebUrl(f.CoverImageUrl) ? f.CoverImageUrl : null,
-            await repository.Query<Court>().AnyAsync(c => c.FacilityId == id && c.Status == "Active" && c.BasePrice > 0),
+        var facility = await OwnedFacilities(actor).AsNoTracking()
+            .SingleOrDefaultAsync(item => item.FacilityId == id, cancellationToken);
+        if (facility is null)
+        {
+            return null;
+        }
+
+        return new(facility.FacilityId, facility.FacilityCode, facility.FacilityName, facility.Status,
+            facility.SuspensionReason, WebImageUrl.IsSupported(facility.CoverImageUrl) ? facility.CoverImageUrl : null,
+            await HasSellableCourtAsync(id, cancellationToken),
             new()
             {
-                FacilityName = f.FacilityName,
-                Description = f.Description,
-                Address = f.Address,
-                Province = f.Province,
-                Ward = f.Ward,
-                PhoneNumber = f.PhoneNumber,
-                Email = f.Email,
-                OpeningTime = f.OpeningTime,
-                ClosingTime = f.ClosingTime,
-                CoverImageUrl = f.CoverImageUrl,
-                BankName = f.BankName,
-                BankAccountName = f.BankAccountName,
-                BankAccountNumber = f.BankAccountNumber
+                FacilityName = facility.FacilityName,
+                Description = facility.Description,
+                Address = facility.Address,
+                Province = facility.Province,
+                Ward = facility.Ward,
+                PhoneNumber = facility.PhoneNumber,
+                Email = facility.Email,
+                OpeningTime = facility.OpeningTime,
+                ClosingTime = facility.ClosingTime,
+                CoverImageUrl = facility.CoverImageUrl,
+                BankName = facility.BankName,
+                BankAccountName = facility.BankAccountName,
+                BankAccountNumber = facility.BankAccountNumber
             });
     }
 
-    public async Task UpdateAsync(int actor, int id, FacilityProfileViewModel input)
+    public async Task<bool> UpdateAsync(int actor, int id, FacilityProfileInput input, CancellationToken cancellationToken)
     {
         input.Normalize();
         AccountService.Validate(input);
-        await using var tx = await repository.TransactionAsync();
-        var f = await Find(actor, id);
-        f.FacilityName = input.FacilityName;
-        f.Description = input.Description;
-        f.Address = input.Address;
-        f.Province = input.Province;
-        f.Ward = input.Ward;
-        f.PhoneNumber = input.PhoneNumber;
-        f.Email = input.Email;
-        f.OpeningTime = input.OpeningTime ?? throw new BusinessException("Thiếu giờ mở cửa.");
-        f.ClosingTime = input.ClosingTime ?? throw new BusinessException("Thiếu giờ đóng cửa.");
-        f.CoverImageUrl = input.CoverImageUrl;
-        f.BankName = input.BankName;
-        f.BankAccountNumber = input.BankAccountNumber;
-        f.BankAccountName = input.BankAccountName;
-        f.UpdatedAt = DateTime.UtcNow;
-        access.Audit(actor, "UpdateProfile", "Facility", id, id);
-        await repository.SaveAsync();
-        await tx.CommitAsync();
+        await using var transaction = await repository.TransactionAsync(cancellationToken);
+        var facility = await OwnedFacilities(actor).SingleOrDefaultAsync(item => item.FacilityId == id, cancellationToken);
+        if (facility is null)
+        {
+            return false;
+        }
+
+        var oldValues = ProfileSnapshot(facility);
+        facility.FacilityName = input.FacilityName;
+        facility.Description = input.Description;
+        facility.Address = input.Address;
+        facility.Province = input.Province;
+        facility.Ward = input.Ward;
+        facility.PhoneNumber = input.PhoneNumber;
+        facility.Email = input.Email;
+        facility.OpeningTime = input.OpeningTime ?? throw new BusinessException("Thiếu giờ mở cửa.");
+        facility.ClosingTime = input.ClosingTime ?? throw new BusinessException("Thiếu giờ đóng cửa.");
+        facility.CoverImageUrl = input.CoverImageUrl;
+        facility.BankName = input.BankName;
+        facility.BankAccountNumber = input.BankAccountNumber;
+        facility.BankAccountName = input.BankAccountName;
+        if (repository.HasChanges())
+        {
+            facility.UpdatedAt = DateTime.UtcNow;
+            access.Audit(actor, "UpdateProfile", nameof(Facility), id, id,
+                oldValues: oldValues, newValues: ProfileSnapshot(facility));
+            await repository.SaveAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
-    public async Task SalesAsync(int actor, int id, bool open)
+    public async Task<(bool Found, bool Changed)> SalesAsync(int actor, int id, bool open, CancellationToken cancellationToken)
     {
-        await using var tx = await repository.TransactionAsync();
-        var f = await Find(actor, id);
-        if (f.Status == "Suspended")
+        await using var transaction = await repository.TransactionAsync(cancellationToken);
+        var facility = await OwnedFacilities(actor).SingleOrDefaultAsync(item => item.FacilityId == id, cancellationToken);
+        if (facility is null)
+        {
+            return (false, false);
+        }
+
+        var target = open ? FacilityStatus.Active : FacilityStatus.Inactive;
+        if (facility.Status == target)
+        {
+            return (true, false);
+        }
+
+        if (facility.Status == FacilityStatus.Suspended)
         {
             throw new BusinessException("Cơ sở đang bị đình chỉ. Chỉ quản trị viên có quyền khôi phục.");
         }
 
-        if (open && f.Status is not ("Approved" or "Inactive" or "Active"))
+        var allowed = open
+            ? facility.Status is FacilityStatus.Approved or FacilityStatus.Inactive
+            : facility.Status == FacilityStatus.Active;
+        if (!allowed)
         {
-            throw new BusinessException("Trạng thái cơ sở không cho phép mở bán.");
+            throw new BusinessException("Trạng thái hiện tại của cơ sở không cho phép thao tác này.");
         }
 
-        if (open && !await repository.Query<Court>().AnyAsync(c => c.FacilityId == id && c.Status == "Active" && c.BasePrice > 0))
+        if (open && !await HasSellableCourtAsync(id, cancellationToken))
         {
-            throw new BusinessException("Cơ sở cần có sân hoạt động với giá cơ bản lớn hơn 0.");
+            throw new BusinessException("Cơ sở cần có ít nhất một sân đang hoạt động với giá cơ bản lớn hơn 0.");
         }
 
-        f.Status = open ? "Active" : "Inactive";
-        f.UpdatedAt = DateTime.UtcNow;
-        access.Audit(actor, open ? "OpenSales" : "CloseSales", "Facility", id, id);
-        await repository.SaveAsync();
-        await tx.CommitAsync();
+        var oldStatus = facility.Status;
+        facility.Status = target;
+        facility.UpdatedAt = DateTime.UtcNow;
+        access.Audit(actor, open ? "OpenSales" : "CloseSales", nameof(Facility), id, id,
+            oldValues: JsonSerializer.Serialize(new { Status = oldStatus }),
+            newValues: JsonSerializer.Serialize(new { Status = target }));
+        await repository.SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return (true, true);
     }
+
+    private IQueryable<Facility> OwnedFacilities(int actor) =>
+        repository.Query<Facility>().Where(facility => facility.OwnerId == actor);
+
+    private Task<bool> HasSellableCourtAsync(int id, CancellationToken cancellationToken) => repository.Query<Court>()
+        .AnyAsync(court => court.FacilityId == id && court.Status == CourtStatus.Active && court.BasePrice > 0, cancellationToken);
+
+    private static string ProfileSnapshot(Facility facility) => JsonSerializer.Serialize(new
+    {
+        facility.FacilityName,
+        facility.Address,
+        facility.Province,
+        facility.Ward,
+        facility.OpeningTime,
+        facility.ClosingTime,
+        HasCoverImage = facility.CoverImageUrl is not null,
+        HasBankDetails = facility.BankName is not null
+    });
 }

@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SportBooking.BLL;
 using SportBooking.Models;
 using BookingService = SportBooking.BLL.BookingService;
+using SportBooking.Constants;
+using SportBooking.BLL.Owner;
 
 var count = 0;
 void Check(bool condition, string name)
@@ -49,6 +51,51 @@ await Reject(() =>
     return Task.CompletedTask;
 }
 , "Reject overlapping equal-priority prices");
+
+var nightRule = new CourtPricingRule
+{
+    PricingRuleId = 3, RuleType = PricingRuleType.Weekly, DayOfWeek = PricingRuleType.AllDays,
+    StartTime = new(22, 0), EndTime = new(2, 0), EffectiveFrom = date, EffectiveTo = date,
+    PricePerHour = 160000, IsActive = true
+};
+var morningRule = new CourtPricingRule
+{
+    PricingRuleId = 4, RuleType = PricingRuleType.Weekly, DayOfWeek = (byte)date.AddDays(1).DayOfWeek,
+    StartTime = new(1, 0), EndTime = new(3, 0), EffectiveFrom = date.AddDays(1), PricePerHour = 120000, IsActive = true
+};
+Check(CourtPricing.Overlaps(nightRule, morningRule) && CourtPricing.Overlaps(morningRule, nightRule),
+    "All-week prices conflict with next-day rules on the last effective night");
+morningRule.StartTime = new(2, 0);
+Check(!CourtPricing.Overlaps(nightRule, morningRule), "Allow adjacent overnight prices");
+morningRule.StartTime = new(1, 0);
+morningRule.EffectiveFrom = date.AddDays(2);
+Check(!CourtPricing.Overlaps(nightRule, morningRule), "Ignore weekly overlaps outside effective dates");
+morningRule.RuleType = PricingRuleType.SpecialDate;
+morningRule.SpecialDate = date.AddDays(1);
+morningRule.DayOfWeek = null;
+morningRule.EffectiveFrom = date.AddDays(1);
+court.CourtPricingRules = [nightRule, morningRule];
+lines = PricingEngine.Calculate(court, VietnamTime.Utc(day.AddHours(23.5)), VietnamTime.Utc(day.AddHours(27.5)));
+Check(lines.Select(line => line.PricingRuleId).SequenceEqual(new int?[] { 3, 4, 4, null }) &&
+    lines.Sum(line => line.Amount) == 530000, "Price across midnight with next-day special priority and base rate");
+var nightHours = new OperatingHours(new(21, 0), new(4, 0));
+var daily = CourtPricing.GetDailyRates(date.AddDays(1), nightHours, court.BasePrice, [nightRule, morningRule]);
+Check(daily.Count == 4 && daily[0].PricingRuleId == 3 && daily[0].Start == day.AddDays(1) &&
+    daily[1].PricingRuleId == 4 && daily[^1].Start == day.AddHours(45),
+    "Owner price preview includes the previous night and merges adjacent periods");
+Check(nightHours.Contains(day.AddHours(23), day.AddHours(28)) &&
+    nightHours.Contains(day.AddHours(25), day.AddHours(28)) &&
+    !nightHours.Contains(day.AddHours(25), day.AddHours(46)),
+    "Opening hours cover the night and early morning but exclude the daytime gap");
+var allDayHours = new OperatingHours(new(6, 0), new(6, 0));
+Check(allDayHours.Contains(day.AddHours(23), day.AddHours(47)) &&
+    allDayHours.DailyWindows().Single() == (0L, TimeSpan.TicksPerDay),
+    "Matching operating hours provide continuous availability across the configured time");
+nightRule.RuleType = PricingRuleType.SpecialDate;
+nightRule.SpecialDate = date;
+nightRule.DayOfWeek = null;
+Check(CourtPricing.Overlaps(nightRule, morningRule), "Reject overlapping special prices on consecutive dates");
+
 var policy = new FacilityPolicy { FreeCancelHours = 24, PartialCancelHours = 6, PartialRefundPercent = 50 };
 var now = DateTime.UtcNow;
 Check(PricingEngine.RefundPercent(policy, now.AddHours(24), now, false) == 100 && PricingEngine.RefundPercent(policy, now.AddHours(6), now, false) == 50 && PricingEngine.RefundPercent(policy, now.AddHours(5), now, false) == 0, "Cancellation thresholds at 6 / 24 hours");
@@ -110,6 +157,78 @@ try
     await Do<BookingService>(s => s.RescheduleAsync(customer.UserId, id, new BookingInput { CourtId = newCourt, Start = day.AddHours(8), End = day.AddHours(9) }, false));
     detail = await Run<BookingService, BookingDetails>(s => s.DetailsAsync(customer.UserId, id));
     Check(detail.Booking.CourtId == newCourt && detail.Booking.CourtAmount == 120000 && detail.Booking.BookingPriceDetails.Single().CourtId == newCourt, "Reschedule across composite court keys atomically");
+    await Do<AppDbContext>(async db =>
+    {
+        var courtWithHours = await db.Courts.SingleAsync(c => c.CourtId == newCourt);
+        courtWithHours.OpeningTime = new(22, 0);
+        courtWithHours.ClosingTime = new(4, 0);
+        db.CourtPricingRules.Add(new CourtPricingRule
+        {
+            CourtId = newCourt, RuleName = "Overnight", RuleType = PricingRuleType.Weekly, DayOfWeek = PricingRuleType.AllDays,
+            StartTime = new(22, 0), EndTime = new(2, 0), EffectiveFrom = date, EffectiveTo = date,
+            PricePerHour = 150000, IsActive = true
+        });
+        await db.SaveChangesAsync();
+    });
+    await Do<SportBooking.DAL.DatabaseSetup>(setup => setup.InitializeAsync());
+    var nightStart = day.AddHours(23);
+    var nightEnd = day.AddHours(25);
+    var matches = await Run<CatalogService, SearchPage>(s => s.SearchAsync(new SearchInput
+        { FacilityId = facilityId, Start = nightStart, End = nightEnd }));
+    Check(matches.Courts.Select(c => c.CourtId).SequenceEqual([newCourt]), "Search uses court-specific overnight hours");
+    var nightInput = new BookingInput { CourtId = newCourt, Start = nightStart, End = nightEnd };
+    var nightId = await Run<BookingService, long>(s => s.CreateAsync(customer.UserId, nightInput, false));
+    var nightBooking = await Run<BookingService, BookingDetails>(s => s.DetailsAsync(customer.UserId, nightId));
+    Check(nightBooking.Booking.CourtAmount == 300000 && nightBooking.Booking.BookingPriceDetails.Single().DurationMinutes == 120,
+        "Persist a cross-midnight booking at the all-week rate");
+    await Reject(() => Run<BookingService, BookingQuote>(s => s.QuoteAsync(new BookingInput
+        { CourtId = newCourt, Start = day.AddHours(24), End = day.AddHours(26) })), "Reject overnight booking overlap after midnight");
+    await Reject(() => Run<BookingService, BookingQuote>(s => s.QuoteAsync(new BookingInput
+        { CourtId = courtId, Start = nightStart, End = nightEnd })), "Other courts still inherit daytime hours");
+    await Do<AppDbContext>(db => db.Bookings.Where(b => b.BookingId == nightId).ExecuteUpdateAsync(u => u
+        .SetProperty(b => b.Status, "CheckedIn").SetProperty(b => b.ActualCheckIn, VietnamTime.Utc(nightStart))
+        .SetProperty(b => b.HoldExpiresAt, (DateTime?)null)));
+    await Do<BookingService>(s => s.ExtendAsync(staff.UserId, nightId, day.AddHours(26.5)));
+    nightBooking = await Run<BookingService, BookingDetails>(s => s.DetailsAsync(customer.UserId, nightId));
+    Check(nightBooking.Booking.ExtensionAmount == 210000, "Extend after midnight at the overnight and base rates");
+    var nightUsage = await Run<OwnerReports, UsageReport>(s => s.GetUsageAsync(
+        new ReportScope(owner.UserId, facilityId, newCourt, new ReportPeriod(date, date.AddDays(1))),
+        VietnamTime.Utc(day.AddHours(26.5)), CancellationToken.None));
+    Check(nightUsage.AvailableMinutes == 720 && nightUsage.UsedMinutes == 210 && nightUsage.PeakHours.Any(h => h.Hour == 0),
+        "Usage report counts court-specific overnight availability and early-morning usage");
+    await Do<AppDbContext>(async db =>
+    {
+        var facility = await db.Facilities.SingleAsync(f => f.FacilityId == facilityId);
+        facility.ClosingTime = facility.OpeningTime;
+        await db.SaveChangesAsync();
+    });
+    var allDayStart = day.AddDays(3).AddHours(5);
+    var allDayInput = new BookingInput { CourtId = courtId, Start = allDayStart, End = allDayStart.AddDays(1) };
+    await Reject(() => Run<BookingService, BookingQuote>(s => s.QuoteAsync(allDayInput)),
+        "Opening 24/24 retains the maximum booking duration");
+    matches = await Run<CatalogService, SearchPage>(s => s.SearchAsync(new SearchInput
+        { FacilityId = facilityId, Start = allDayInput.Start, End = allDayInput.End }));
+    Check(matches.Courts.Select(c => c.CourtId).SequenceEqual([courtId]),
+        "Search finds a 24-hour opening period without overriding the other court's hours");
+    await Do<AppDbContext>(async db =>
+    {
+        var p = await db.FacilityPolicies.SingleAsync(p => p.FacilityId == facilityId);
+        p.MaxBookingMinutes = 1440;
+        var courtWithHours = await db.Courts.SingleAsync(c => c.CourtId == newCourt);
+        courtWithHours.ClosingTime = courtWithHours.OpeningTime;
+        await db.SaveChangesAsync();
+    });
+    var allDayId = await Run<BookingService, long>(s => s.CreateAsync(customer.UserId, allDayInput, false));
+    var allDayBooking = await Run<BookingService, BookingDetails>(s => s.DetailsAsync(customer.UserId, allDayId));
+    Check(allDayBooking.Booking.BookingPriceDetails.Sum(p => p.DurationMinutes) == 1440,
+        "Persist a 24-hour booking when the policy allows it");
+    await Run<BookingService, BookingQuote>(s => s.QuoteAsync(new BookingInput
+        { CourtId = newCourt, Start = allDayStart, End = allDayStart.AddHours(2) }));
+    var reportDate = DateOnly.FromDateTime(allDayStart);
+    var allDayUsage = await Run<OwnerReports, UsageReport>(s => s.GetUsageAsync(
+        new ReportScope(owner.UserId, facilityId, newCourt, new ReportPeriod(reportDate, reportDate)),
+        DateTime.UtcNow, CancellationToken.None));
+    Check(allDayUsage.AvailableMinutes == 1440, "Report counts a full day for a court's own 24-hour schedule");
     await Do<BookingService>(s => s.CancelAsync(customer.UserId, id, "Khách đổi kế hoạch", false));
     await Do<BookingService>(s => s.RefundAsync(owner.UserId, new PaymentInput { BookingId = id, RelatedPaymentId = paymentId, Amount = 30000, Method = "BankTransfer", Reference = "REFUND01" }));
     await Reject(() => Do<BookingService>(s => s.RefundAsync(owner.UserId, new PaymentInput { BookingId = id, RelatedPaymentId = paymentId, Amount = 1, Method = "Cash", Reference = "REFUND02" })), "Reject over-refund against original receipt");

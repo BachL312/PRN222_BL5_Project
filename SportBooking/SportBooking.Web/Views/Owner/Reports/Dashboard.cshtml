@@ -1,0 +1,36 @@
+@using SportBooking.Hubs
+@model OwnerDashboardPage
+@{
+    ViewData["Title"] = "Tổng quan cơ sở";
+    ViewData["OwnerReportHeader"] = Model.Header;
+}
+
+<partial name="_ReportFilter" model="Model.Header" />
+
+@if (Model.Summary is not null)
+{
+    var summaryUrl = Url.Action("DashboardSummary", new
+    {
+        id = Model.Header.FacilityId,
+        Model.Header.CourtId,
+        FromDate = Model.Header.FromDate?.ToString("yyyy-MM-dd"),
+        ToDate = Model.Header.ToDate?.ToString("yyyy-MM-dd")
+    });
+    <p class="owner-form-note">
+        Kỳ @OwnerReportFormat.Date(Model.Header.FromDate!.Value) đến @OwnerReportFormat.Date(Model.Header.ToDate!.Value)
+        (giờ Việt Nam)
+    </p>
+    <p class="owner-form-note" role="status" data-dashboard-status hidden></p>
+    <div data-dashboard-summary="@summaryUrl" data-hub-url="@Url.Content("~" + OwnerDashboardHub.Path)"
+         data-facility-id="@Model.Header.FacilityId">
+        <partial name="_DashboardSummary" model="Model" />
+    </div>
+}
+
+@section Scripts {
+    @if (Model.Summary is not null)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+        <script src="~/js/owner-dashboard.js" asp-append-version="true"></script>
+    }
+}

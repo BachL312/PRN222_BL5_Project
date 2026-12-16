@@ -1,0 +1,11 @@
+@using SportBooking.Helpers
+@model (string ImageUrl, string AltText)
+@if (WebImageUrl.IsDriveViewer(Model.ImageUrl))
+{
+    <p><a href="@Model.ImageUrl" target="_blank" rel="noopener noreferrer">Mở ảnh trên Google Drive</a></p>
+}
+else
+{
+    <img src="@Url.Content(WebImageUrl.ForRendering(Model.ImageUrl))" alt="@Model.AltText"
+         class="img-fluid rounded" loading="lazy" referrerpolicy="no-referrer" />
+}

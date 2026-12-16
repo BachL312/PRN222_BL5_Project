@@ -1,0 +1,119 @@
+@model MaintenanceListViewModel
+@{
+    ViewData["Title"] = "Lịch bảo trì";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var courts = new SelectList(Model.Courts, nameof(MaintenanceCourtOption.CourtId), nameof(MaintenanceCourtOption.Label));
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng bảo trì">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>Lịch bảo trì</h1>
+        <p class="owner-location">@Model.FacilityName</p>
+    </div>
+    @if (Model.Courts.Count > 0)
+    {
+        <a asp-action="Create" asp-route-id="@Model.FacilityId" asp-route-courtId="@Model.CourtId"
+           class="btn owner-button-primary">Thêm lịch bảo trì</a>
+    }
+</header>
+
+@if (TempData["MaintenanceError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<section class="owner-panel" aria-label="Lịch bảo trì của cơ sở">
+    @if (Model.Courts.Count > 0)
+    {
+        <form asp-action="Index" asp-route-id="@Model.FacilityId" method="get" class="owner-profile">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="CourtId" class="form-label">Sân</label>
+                    <select asp-for="CourtId" asp-items="courts" class="form-select">
+                        <option value="">Tất cả sân</option>
+                    </select>
+                    <span asp-validation-for="CourtId" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <label asp-for="FromDate" class="form-label">Từ ngày</label>
+                    <input asp-for="FromDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                    <span asp-validation-for="FromDate" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <label asp-for="ToDate" class="form-label">Đến ngày</label>
+                    <input asp-for="ToDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" />
+                    <span asp-validation-for="ToDate" class="text-danger small"></span>
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn owner-button-primary">Lọc lịch</button>
+                    <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Xóa bộ lọc</a>
+                </div>
+            </div>
+        </form>
+    }
+
+    @if (Model.Schedules.Count == 0)
+    {
+        <div class="owner-empty border-top">
+            @if (Model.Courts.Count == 0)
+            {
+                <h2>Cơ sở chưa có sân</h2>
+                <a asp-controller="Courts" asp-action="Create" asp-route-id="@Model.FacilityId">Thêm sân</a>
+            }
+            else
+            {
+                <h2>Không có lịch bảo trì trong phạm vi đã chọn</h2>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <caption class="visually-hidden">Lịch bảo trì của @Model.FacilityName</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Sân</th>
+                        <th scope="col">Khung giờ (giờ Việt Nam)</th>
+                        <th scope="col">Lý do</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var schedule in Model.Schedules)
+                    {
+                        var style = schedule.Status switch
+                        {
+                            MaintenanceStatus.Scheduled => "is-approved",
+                            MaintenanceStatus.InProgress => "is-maintenance",
+                            MaintenanceStatus.Completed => "is-active",
+                            _ => "is-inactive"
+                        };
+                        <tr>
+                            <th scope="row">@schedule.CourtName</th>
+                            <td class="text-nowrap">
+                                <div>@VietnamTime.Local(schedule.StartsAtUtc).ToString("dd/MM/yyyy HH:mm:ss")</div>
+                                <div>đến @VietnamTime.Local(schedule.EndsAtUtc).ToString("dd/MM/yyyy HH:mm:ss")</div>
+                            </td>
+                            <td class="text-break">@schedule.Reason</td>
+                            <td><span class="owner-status @style">@MaintenanceStatus.Label(schedule.Status)</span></td>
+                            <td class="text-end">
+                                @if (schedule.Status == MaintenanceStatus.Scheduled)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@schedule.MaintenanceId"
+                                       asp-route-facilityId="@Model.FacilityId"
+                                       class="btn owner-button-secondary text-nowrap">Sửa hoặc hủy</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

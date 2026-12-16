@@ -1,0 +1,77 @@
+@model ServiceEditViewModel
+@{
+    var editing = Model.ServiceId.HasValue;
+    ViewData["Title"] = editing ? "Sửa dịch vụ" : "Thêm dịch vụ";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var types = new SelectList(ServiceTypes.Labels, "Key", "Value");
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng dịch vụ">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId">← Danh mục dịch vụ</a>
+</nav>
+<header class="owner-page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(Model.ServiceId ?? Model.FacilityId)"
+      asp-route-facilityId="@(editing ? Model.FacilityId : (int?)null)" method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @if (editing)
+    {
+        <input asp-for="Input.Version" type="hidden" />
+    }
+    <div class="row g-3">
+        <div class="col-sm-4">
+            <label asp-for="Input.ServiceCode" class="form-label"></label>
+            <input asp-for="Input.ServiceCode" class="form-control" />
+            <span asp-validation-for="Input.ServiceCode" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-8">
+            <label asp-for="Input.ServiceName" class="form-label"></label>
+            <input asp-for="Input.ServiceName" class="form-control" />
+            <span asp-validation-for="Input.ServiceName" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="Input.ServiceType" class="form-label"></label>
+            <select asp-for="Input.ServiceType" asp-items="types" class="form-select"></select>
+            <span asp-validation-for="Input.ServiceType" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="Input.Unit" class="form-label"></label>
+            <input asp-for="Input.Unit" class="form-control" />
+            <span asp-validation-for="Input.Unit" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="Input.UnitPrice" class="form-label"></label>
+            <input asp-for="Input.UnitPrice" type="number" step="0.01" min="0" class="form-control" />
+            <span asp-validation-for="Input.UnitPrice" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Description" class="form-label"></label>
+            <textarea asp-for="Input.Description" rows="3" class="form-control"></textarea>
+            <span asp-validation-for="Input.Description" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.ImageUrl" class="form-label"></label>
+            <input asp-for="Input.ImageUrl" type="url" class="form-control" />
+            <span asp-validation-for="Input.ImageUrl" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input asp-for="Input.IsActive" aria-describedby="service-status-hint" class="form-check-input" />
+                <label asp-for="Input.IsActive" class="form-check-label"></label>
+            </div>
+            <div id="service-status-hint" class="form-text">Bỏ chọn để ngừng cung cấp dịch vụ.</div>
+            <span asp-validation-for="Input.IsActive" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary">Lưu dịch vụ</button>
+        <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

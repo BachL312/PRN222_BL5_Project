@@ -1,6 +1,6 @@
 # SportBooking MVC (.NET 8)
 
-Triển khai từ `SportsBookingDB.docx` theo yêu cầu MVC và ba layer. Phạm vi mới: **S01–S28, S44–S55**. Không phát triển thêm S29–S43; S29/S30 vốn có được giữ lại, chỉ chuyển nghiệp vụ từ controller sang BLL.
+Triển khai các màn **S01–S55** theo `SportsBookingDB.docx`. Khu vực quản lý cơ sở của Owner bắt đầu tại `/Owner/Facilities` và dùng chung phiên đăng nhập của ứng dụng.
 
 ## Kiến trúc
 
@@ -11,7 +11,7 @@ Razor Views          Giá / chính sách    Repository / transaction
 Cookie / CSRF        Quyền tài nguyên    SQL Server / schema
 ```
 
-- **Web**: MVC controller nhận form, kiểm tra binding, gọi service rồi render Razor hoặc redirect. Không truy vấn database. Bootstrap CSS và CSS riêng tạo giao diện responsive; không sử dụng JavaScript nghiệp vụ, AJAX hay tính tiền ở trình duyệt. Các hiệu ứng hiện dùng CSS.
+- **Web** tổ chức điều hướng MVC, nhận form và hiển thị Razor. Mã giao diện Owner nằm trong `Controllers/Owner`, `ViewModels/Owner` và `Views/Owner`. Dashboard Owner làm mới số liệu từ máy chủ qua SignalR.
 - **BLL**: đăng ký/đăng nhập, hash mật khẩu, phân quyền theo tài nguyên; giá ưu tiên ngày đặc biệt → tuần → cơ bản; giữ chỗ, cọc, xác minh, check-in, NoShow, gia hạn, dịch vụ, hóa đơn, đổi/hủy/hoàn; xét duyệt, quản trị, audit và cấu hình.
 - **DAL**: giữ các model scaffold hiện có trong namespace `SportBooking.Models`, EF mapping và unit of work. Giao dịch dùng mức Serializable cho kiểm tra/ghi lịch và xử lý tiền. `RowVersion` cùng chỉ mục giao dịch tham chiếu duy nhất ngăn cập nhật lặp.
 - Thời điểm booking/giao dịch lưu UTC; nhập và hiển thị theo múi giờ Việt Nam. Chính sách và dòng giá được chụp vào từng đơn.
@@ -58,6 +58,7 @@ Dữ liệu ngân hàng demo là giả, phục vụ kiểm thử. Với môi tr�
 | S15–S17 | `/Applications`, `/Applications/Create`, `/Applications/Details/{id}`; bổ sung hồ sơ bị từ chối rồi gửi lại |
 | S18 | `/Complaints`, `/Complaints/Create`; nội dung phản hồi hiển thị trên danh sách của khách |
 | S19–S28 | `/Operations` với bộ lọc cơ sở, mã/SĐT, trạng thái, lịch ngày; `/Operations/Create`; tất cả thao tác vận hành trong chi tiết đơn |
+| S29–S43 | `/Owner/Facilities`, hồ sơ, sân, bảo trì, giá, chính sách, nhân sự, dịch vụ và báo cáo của cơ sở |
 | S44–S46 | `/Admin`, `/Admin/Users`, `/Admin/UserDetails/{id}` |
 | S47–S50 | `/Admin/Applications`, `/Admin/Application/{id}`, `/Admin/Facilities`, `/Admin/Facility/{id}` |
 | S51–S55 | `/Admin/Categories`, `/Admin/Complaints`, `/Admin/Complaint/{id}`, `/Admin/Audit`, `/Admin/Settings` |
@@ -70,7 +71,13 @@ Hủy trước check-in: server tính hoàn theo chính sách của đơn. Cơ s
 
 `database/schema.sql` là **bản sao nguyên vẹn của `SportsBookingDB_Empty.sql` người dùng cung cấp**, gồm 20 bảng, các CHECK constraint, khóa ngoại và chỉ mục gốc. Script này chỉ dành cho database trống và chủ động dừng nếu database đã có đối tượng. Đây là schema chuẩn của project, không sinh lại từ EF.
 
-Initializer chỉ thực thi phần tạo bảng của script gốc khi database được cấu hình còn trống. Nó không dùng `EnsureCreated` để sinh bảng từ EF, không sửa các bảng/ràng buộc gốc đã tồn tại. Khi được chạy rõ ràng bằng `--initialize`, phần mở rộng ở `SportBooking.DAL/SchemaScripts.cs` tạo `WebsiteSettings` cho S55, chỉ mục chống tham chiếu thanh toán trùng và ba view `View_BookingPaymentSummary`, `View_FacilityDailyCashFlow`, `View_FacilityDailyRevenue`. Dòng tiền dựa trên giao dịch đã xác nhận; doanh thu dựa trên đơn Completed, nhóm ngày Việt Nam. Không xây dựng màn hình báo cáo Owner S41–S43. Với database cũ khác schema gốc, cần migration riêng, không tự chuyển đổi.
+Initializer nhập script gốc khi database được cấu hình còn trống. Khi chạy `--initialize`, phần mở rộng ở `SportBooking.DAL/SchemaScripts.cs` tạo `WebsiteSettings` cho S55, chỉ mục chống tham chiếu thanh toán trùng và ba view `View_BookingPaymentSummary`, `View_FacilityDailyCashFlow`, `View_FacilityDailyRevenue`. Dòng tiền dựa trên giao dịch đã xác nhận và doanh thu dựa trên đơn Completed, nhóm theo ngày Việt Nam.
+
+Với database hiện có theo schema gốc, chạy lại `--initialize` hoặc chạy `database/upgrade-overnight-hours.sql` trên đúng database trước khi sử dụng bản mới. Script giữ dữ liệu hiện có, bổ sung giờ riêng cho sân và hỗ trợ giá cả tuần, lịch mở 24/24 và đơn qua đêm.
+
+Chủ cơ sở dán liên kết cho ảnh bìa và ảnh sân. Đường dẫn trực tiếp hiển thị ảnh trong trang. Liên kết chia sẻ Google Drive mở trang xem ảnh trên Drive. SQL Server lưu đường dẫn cho ảnh mới.
+
+Các đường dẫn `/media/images/{id}` đã tạo từ bản trước vẫn dùng được khi tệp tương ứng nằm trong `SportBooking.Web/App_Data/legacy-images`, với tên là mã ảnh bỏ dấu gạch ngang và đuôi `.jpg`, `.png` hoặc `.webp`. Giữ thư mục này khi chuyển môi trường nếu còn dùng các đường dẫn cũ.
 
 `Bookings.CustomerId` cho phép null cho khách tại quầy theo SQL gốc. EF ánh xạ khiếu nại qua BookingId; khóa ngoại kết hợp trong SQL gốc vẫn bảo đảm đơn thuộc đúng khách/cơ sở. Đổi sân cập nhật khóa kết hợp và dòng giá trong cùng transaction. BLL dùng đúng `FinalPayment`, `Sale`/`Rental`, metadata xác nhận thanh toán, audit JSON và thời hạn giữ lịch không vượt giờ bắt đầu theo CHECK constraint.
 

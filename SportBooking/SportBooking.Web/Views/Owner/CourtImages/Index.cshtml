@@ -1,0 +1,70 @@
+@model CourtImageListViewModel
+@{
+    ViewData["Title"] = "Ảnh sân";
+    var court = Model.Court;
+    ViewData["OwnerFacilityId"] = court.FacilityId;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng ảnh sân">
+    <a asp-controller="Courts" asp-action="Edit" asp-route-id="@court.CourtId"
+       asp-route-facilityId="@court.FacilityId">← Thông tin sân</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>Ảnh sân</h1>
+        <p class="owner-location">@court.CourtName · @court.FacilityName</p>
+    </div>
+    <a asp-action="Create" asp-route-id="@court.CourtId" asp-route-facilityId="@court.FacilityId"
+       class="btn owner-button-primary">Thêm ảnh</a>
+</header>
+
+@if (TempData["ImageError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (Model.Images.Count == 0)
+{
+    <section class="owner-panel owner-empty">
+        <h2>Sân chưa có ảnh</h2>
+    </section>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+        @foreach (var image in Model.Images)
+        {
+            <div class="col">
+                <article class="owner-panel owner-cover h-100">
+                    @if (WebImageUrl.IsSupported(image.ImageUrl) && !WebImageUrl.IsDriveViewer(image.ImageUrl))
+                    {
+                        <img src="@Url.Content(WebImageUrl.ForRendering(image.ImageUrl))" alt="Ảnh @court.CourtName"
+                             loading="lazy" referrerpolicy="no-referrer" />
+                    }
+                    <div class="p-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span>Thứ tự @image.DisplayOrder</span>
+                            @if (image.IsPrimary)
+                            {
+                                <span class="owner-status is-active">Ảnh chính</span>
+                            }
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            @if (WebImageUrl.IsSupported(image.ImageUrl))
+                            {
+                                <a href="@Url.Content(WebImageUrl.ForRendering(image.ImageUrl))" target="_blank"
+                                   rel="noopener noreferrer" class="btn owner-button-secondary">@(WebImageUrl.IsDriveViewer(image.ImageUrl) ? "Mở trên Google Drive" : "Mở ảnh")</a>
+                            }
+                            <a asp-action="Edit" asp-route-id="@image.ImageId" asp-route-courtId="@court.CourtId"
+                               asp-route-facilityId="@court.FacilityId" class="btn owner-button-secondary">Sửa ảnh</a>
+                            <form asp-action="Delete" asp-route-id="@image.ImageId" asp-route-courtId="@court.CourtId"
+                                  asp-route-facilityId="@court.FacilityId" method="post">
+                                <button type="submit" class="btn owner-button-danger">Bỏ ảnh</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

@@ -37,7 +37,12 @@ public sealed class AccountController(AccountService accounts) : AppController
                 return RedirectToAction("Index", "Admin");
             }
 
-            var controller = a.Roles.Any(r => r is "Owner" or "Staff") ? "Operations" : "Home";
+            if (a.Roles.Contains("Owner"))
+            {
+                return RedirectToAction(nameof(Owner.FacilitiesController.Index), "Facilities", new { area = "Owner" });
+            }
+
+            var controller = a.Roles.Contains("Staff") ? "Operations" : "Home";
             return RedirectToAction("Index", controller);
         }
         catch (BusinessException ex)

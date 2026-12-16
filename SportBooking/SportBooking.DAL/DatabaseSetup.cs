@@ -29,16 +29,19 @@ public sealed class DatabaseSetup(AppDbContext context)
                 await context.Database.ExecuteSqlRawAsync(batch);
             }
         }
+        await context.Database.ExecuteSqlRawAsync(ReadScript("SportBooking.DAL.OvernightHours.sql"));
         foreach (var statement in SchemaScripts.Statements)
         {
             await context.Database.ExecuteSqlRawAsync(statement);
         }
     }
 
-    public static string Script()
+    public static string Script() => ReadScript("SportBooking.DAL.OriginalSchema.sql");
+
+    private static string ReadScript(string resource)
     {
-        using var stream = typeof(DatabaseSetup).Assembly.GetManifestResourceStream("SportBooking.DAL.OriginalSchema.sql")
-            ?? throw new InvalidOperationException("Missing embedded database schema.");
+        using var stream = typeof(DatabaseSetup).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Missing embedded database script: {resource}");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

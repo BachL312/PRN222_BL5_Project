@@ -1,0 +1,118 @@
+@model CourtEditViewModel
+@{
+    var editing = Model.CourtId.HasValue;
+    ViewData["Title"] = editing ? "Sửa sân" : "Thêm sân";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var categories = Model.Categories.Select(category => new SelectListItem(
+        category.IsActive ? category.CategoryName : $"{category.CategoryName} (ngừng hoạt động)",
+        category.CategoryId.ToString()));
+    var statuses = new SelectList(CourtStatus.Labels, "Key", "Value");
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng sân">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId">← Danh sách sân</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="owner-location">@Model.FacilityName</p>
+    </div>
+    @if (editing)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="CourtImages" asp-action="Index" asp-route-id="@Model.CourtId"
+               asp-route-facilityId="@Model.FacilityId" class="btn owner-button-secondary">Quản lý ảnh</a>
+            <a asp-controller="Maintenance" asp-action="Index" asp-route-id="@Model.FacilityId"
+               asp-route-courtId="@Model.CourtId" class="btn owner-button-secondary">Lịch bảo trì</a>
+            <a asp-controller="Pricing" asp-action="Index" asp-route-id="@Model.FacilityId"
+               asp-route-courtId="@Model.CourtId" class="btn owner-button-secondary">Quy tắc giá</a>
+        </div>
+    }
+</header>
+
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(Model.CourtId ?? Model.FacilityId)"
+      asp-route-facilityId="@(editing ? Model.FacilityId : (int?)null)" method="post" class="owner-panel owner-profile">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    @if (editing)
+    {
+        <input asp-for="Input.Version" type="hidden" />
+    }
+    <div class="row g-3">
+        <div class="col-sm-4">
+            <label asp-for="Input.CourtCode" class="form-label"></label>
+            <input asp-for="Input.CourtCode" class="form-control" />
+            <span asp-validation-for="Input.CourtCode" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-8">
+            <label asp-for="Input.CourtName" class="form-label"></label>
+            <input asp-for="Input.CourtName" class="form-control" />
+            <span asp-validation-for="Input.CourtName" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.CategoryId" class="form-label"></label>
+            <select asp-for="Input.CategoryId" asp-items="categories" class="form-select">
+                <option value="">Chọn môn thể thao</option>
+            </select>
+            <span asp-validation-for="Input.CategoryId" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.Status" class="form-label"></label>
+            <select asp-for="Input.Status" asp-items="statuses" class="form-select"></select>
+            <span asp-validation-for="Input.Status" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label asp-for="Input.SurfaceType" class="form-label"></label>
+            <input asp-for="Input.SurfaceType" class="form-control" />
+            <span asp-validation-for="Input.SurfaceType" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label asp-for="Input.CourtSize" class="form-label"></label>
+            <input asp-for="Input.CourtSize" class="form-control" />
+            <span asp-validation-for="Input.CourtSize" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label asp-for="Input.IsIndoor" class="form-label"></label>
+            <select asp-for="Input.IsIndoor" class="form-select">
+                <option value="true">Trong nhà</option>
+                <option value="false">Ngoài trời</option>
+            </select>
+            <span asp-validation-for="Input.IsIndoor" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label asp-for="Input.Capacity" class="form-label"></label>
+            <input asp-for="Input.Capacity" min="1" class="form-control" />
+            <span asp-validation-for="Input.Capacity" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.BasePrice" class="form-label"></label>
+            <input asp-for="Input.BasePrice" type="number" min="0.01" step="0.01" class="form-control" />
+            <span asp-validation-for="Input.BasePrice" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <p id="court-hours-note" class="form-text mb-0">Để trống cả hai để dùng giờ cơ sở (@Model.FacilityHours). Nhập hai giờ giống nhau để mở 24/24. Giờ đóng cửa sớm hơn thuộc ngày hôm sau.</p>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.OpeningTime" class="form-label"></label>
+            <input asp-for="Input.OpeningTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control" aria-describedby="court-hours-note" />
+            <span asp-validation-for="Input.OpeningTime" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Input.ClosingTime" class="form-label"></label>
+            <input asp-for="Input.ClosingTime" asp-format="{0:HH:mm:ss}" type="time" step="1" class="form-control" aria-describedby="court-hours-note" />
+            <span asp-validation-for="Input.ClosingTime" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Description" class="form-label"></label>
+            <textarea asp-for="Input.Description" rows="3" class="form-control"></textarea>
+            <span asp-validation-for="Input.Description" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="owner-form-actions">
+        <button type="submit" class="btn owner-button-primary">Lưu sân</button>
+        <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

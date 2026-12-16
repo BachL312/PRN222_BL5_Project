@@ -1,0 +1,68 @@
+@model StaffEditViewModel
+@{
+    ViewData["Title"] = "Sửa phân công";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+    var active = Model.Status == FacilityStaffStatus.Active;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng nhân viên">
+    <a asp-action="Index" asp-route-id="@Model.FacilityId">← Danh sách nhân viên</a>
+</nav>
+<header class="owner-page-header">
+    <h1>Sửa phân công</h1>
+    <p class="owner-location">@Model.FacilityName</p>
+</header>
+
+@if (TempData["StaffError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="owner-details">
+    <form asp-action="Edit" asp-route-id="@Model.FacilityStaffId" asp-route-facilityId="@Model.FacilityId"
+          method="post" class="owner-panel owner-profile">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input asp-for="Input.Version" type="hidden" />
+        <section class="owner-form-section" aria-labelledby="assignment-heading">
+            <h2 id="assignment-heading">@Model.FullName</h2>
+            <p class="owner-form-note text-break">@Model.Email</p>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="Input.EmployeeCode" class="form-label"></label>
+                    <input asp-for="Input.EmployeeCode" class="form-control" />
+                    <span asp-validation-for="Input.EmployeeCode" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Input.Position" class="form-label"></label>
+                    <input asp-for="Input.Position" class="form-control" />
+                    <span asp-validation-for="Input.Position" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+        <div class="owner-form-actions">
+            <button type="submit" class="btn owner-button-primary">Lưu phân công</button>
+            <a asp-action="Index" asp-route-id="@Model.FacilityId" class="btn owner-button-secondary">Quay lại</a>
+        </div>
+    </form>
+    <aside class="owner-sidebar">
+        <section class="owner-panel owner-sales" aria-labelledby="staff-access-heading">
+            <h2 id="staff-access-heading">Quyền tại cơ sở</h2>
+            <p>@FacilityStaffStatus.Label(Model.Status)</p>
+            @if (Model.Status is FacilityStaffStatus.Active or FacilityStaffStatus.Suspended)
+            {
+                <form asp-action="SetStatus" asp-route-id="@Model.FacilityStaffId" asp-route-facilityId="@Model.FacilityId"
+                      method="post">
+                    <input name="version" type="hidden" value="@Model.Input.Version" />
+                    <input name="status" type="hidden" value="@(active ? FacilityStaffStatus.Suspended : FacilityStaffStatus.Active)" />
+                    <button type="submit" class="btn @(active ? "owner-button-danger" : "owner-button-primary")">
+                        @(active ? "Khóa quyền tại cơ sở" : "Mở quyền tại cơ sở")
+                    </button>
+                </form>
+            }
+        </section>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

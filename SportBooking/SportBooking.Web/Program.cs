@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using SportBooking.BLL;
+using SportBooking.Hubs;
 
 using SportBooking.Security;
 using SportBooking.Web.Services;
@@ -11,10 +12,14 @@ builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     o.Filters.Add<BusinessExceptionFilter>();
     o.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((_, field) => $"{field} không hợp lệ.");
-}
-);
+}).AddRazorOptions(options =>
+{
+    options.AreaViewLocationFormats.Insert(0, "/Views/{2}/Shared/{0}.cshtml");
+    options.AreaViewLocationFormats.Insert(0, "/Views/{2}/{1}/{0}.cshtml");
+});
 builder.Services.AddSportBooking(builder.Configuration.GetConnectionString("SportsBooking")
     ?? throw new InvalidOperationException("Thiếu ConnectionStrings:SportsBooking."));
+builder.Services.AddSignalR();
 builder.Services.AddScoped<ApplicationCookieEvents>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
@@ -27,6 +32,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 }
 );
 builder.Services.AddHostedService<BookingExpiryWorker>();
+builder.Services.AddHostedService<OwnerDashboardUpdates>();
 var app = builder.Build();
 if (args.Contains("--schema"))
 {
@@ -53,6 +59,9 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllerRoute("areas", "{area:exists}/{controller}/{action=Index}/{facilityId:int?}");
+app.MapHub<OwnerDashboardHub>(OwnerDashboardHub.Path, options => options.CloseOnAuthenticationExpiration = true);
+app.MapControllerRoute("areas", "{area:exists}/{controller}/{action=Index}/{id:int?}");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute("owner-facilities", "Facilities/{action=Index}/{id:int?}",
+    defaults: new { area = "Owner", controller = "Facilities" });
 await app.RunAsync();

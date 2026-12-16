@@ -45,15 +45,22 @@ public sealed class CatalogService(Repository repository)
             var from = VietnamTime.Utc(start);
             var to = VietnamTime.Utc(end);
             var now = DateTime.UtcNow;
-            if (from <= now || to <= from || start.Date != end.Date)
+            if (from <= now || to <= from || end - start > TimeSpan.FromDays(1))
             {
-                throw new BusinessException("Khoảng tìm kiếm phải trong tương lai và cùng ngày.");
+                throw new BusinessException("Chọn khoảng giờ trong tương lai có thời lượng tối đa 24 giờ.");
             }
 
             var open = TimeOnly.FromDateTime(start);
             var close = TimeOnly.FromDateTime(end);
-            query = query.Where(x => x.Facility.OpeningTime <= open && x.Facility.ClosingTime >= close &&
-                !x.CourtMaintenanceSchedules.Any(m => (m.Status == "Scheduled" || m.Status == "InProgress") && m.StartDateTime < to && m.EndDateTime > from) &&
+            var overnight = start.Date != end.Date;
+            query = from court in query
+                    let opening = court.OpeningTime ?? court.Facility.OpeningTime
+                    let closing = court.ClosingTime ?? court.Facility.ClosingTime
+                    where opening == closing || (overnight
+                        ? closing < opening && open >= opening && close <= closing
+                        : closing < opening ? open >= opening || close <= closing : open >= opening && close <= closing)
+                    select court;
+            query = query.Where(x => !x.CourtMaintenanceSchedules.Any(m => (m.Status == "Scheduled" || m.Status == "InProgress") && m.StartDateTime < to && m.EndDateTime > from) &&
                 !x.Bookings.Any(b => b.StartDateTime < to && b.EndDateTime > from &&
                     (b.Status == "Confirmed" || b.Status == "CheckedIn" ||
                      (b.Status == "PendingDeposit" || b.Status == "PendingVerification") && b.HoldExpiresAt > now)));

@@ -1,3 +1,5 @@
 <Solution>
-  <Project Path="SportBooking/SportBooking.csproj" />
+  <Project Path="SportBooking/SportBooking.Web/SportBooking.Web.csproj" />
+  <Project Path="SportBooking/SportBooking.BLL/SportBooking.BLL.csproj" />
+  <Project Path="SportBooking/SportBooking.DAL/SportBooking.DAL.csproj" />
 </Solution>

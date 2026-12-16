@@ -1,0 +1,112 @@
+@model UsageReportPage
+@{
+    ViewData["Title"] = "Lượt đặt và sử dụng sân";
+    ViewData["OwnerReportHeader"] = Model.Header;
+}
+
+<partial name="_ReportFilter" model="Model.Header" />
+
+@if (Model.Report is UsageReport report)
+{
+    <p class="owner-form-note">
+        Phút khả dụng ước tính theo giờ mở cửa hiện tại của từng sân (giờ Việt Nam),
+        tính từ khi sân được tạo và đã trừ lịch bảo trì chưa hủy. Phút sử dụng tính từ check-in đến check-out thực tế trong khung khả dụng.
+        Đơn đang sử dụng được tính đến thời điểm xem báo cáo.
+    </p>
+    <dl class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-3">
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Lượt đặt</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.TotalBookings)</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Phút khả dụng</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.AvailableMinutes)</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Phút sử dụng</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Amount(report.UsedMinutes)</dd>
+        </div></div>
+        <div class="col"><div class="owner-panel p-3 h-100">
+            <dt>Tỷ lệ sử dụng</dt>
+            <dd class="fs-5 mb-0">@OwnerReportFormat.Percentage(report.Utilization)</dd>
+        </div></div>
+    </dl>
+
+    @if (report.ByCourt.Count > 0)
+    {
+        var courts = Model.Header.Courts.ToDictionary(court => court.CourtId);
+        <section class="owner-panel mb-3" aria-labelledby="court-usage-heading">
+            <h2 id="court-usage-heading" class="h5 m-0 p-3">Sử dụng theo sân</h2>
+            <div class="table-responsive">
+                <table class="table owner-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Sân</th>
+                            <th scope="col" class="text-end">Lượt đặt</th>
+                            <th scope="col" class="text-end">Phút khả dụng</th>
+                            <th scope="col" class="text-end">Phút sử dụng</th>
+                            <th scope="col" class="text-end">Tỷ lệ sử dụng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in report.ByCourt)
+                        {
+                            <tr>
+                                <th scope="row">@(courts.GetValueOrDefault(row.CourtId)?.Label ?? row.CourtId.ToString())</th>
+                                <td class="text-end">@OwnerReportFormat.Amount(row.Bookings)</td>
+                                <td class="text-end">@OwnerReportFormat.Amount(row.AvailableMinutes)</td>
+                                <td class="text-end">@OwnerReportFormat.Amount(row.UsedMinutes)</td>
+                                <td class="text-end text-nowrap">@OwnerReportFormat.Percentage(row.Utilization)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <section class="owner-panel" aria-labelledby="booking-status-heading">
+                <h2 id="booking-status-heading" class="h5 m-0 p-3">Lượt đặt theo trạng thái</h2>
+                @if (report.StatusCounts.Count == 0)
+                {
+                    <p class="owner-empty mb-0">Không có đơn bắt đầu trong kỳ đã chọn.</p>
+                }
+                else
+                {
+                    <table class="table owner-table">
+                        <thead><tr><th scope="col">Trạng thái</th><th scope="col" class="text-end">Lượt đặt</th></tr></thead>
+                        <tbody>
+                            @foreach (var status in report.StatusCounts)
+                            {
+                                <tr><th scope="row">@status.Label</th><td class="text-end">@OwnerReportFormat.Amount(status.Count)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        </div>
+        <div class="col-md-6">
+            <section class="owner-panel" aria-labelledby="peak-hours-heading">
+                <h2 id="peak-hours-heading" class="h5 m-0 p-3">Giờ cao điểm</h2>
+                @if (report.PeakHours.Count == 0)
+                {
+                    <p class="owner-empty mb-0">Không có thời gian sử dụng trong kỳ đã chọn.</p>
+                }
+                else
+                {
+                    <table class="table owner-table">
+                        <thead><tr><th scope="col">Khung giờ Việt Nam</th><th scope="col" class="text-end">Phút sử dụng</th></tr></thead>
+                        <tbody>
+                            @foreach (var hour in report.PeakHours)
+                            {
+                                <tr><th scope="row">@hour.Label</th><td class="text-end">@OwnerReportFormat.Amount(hour.UsedMinutes)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        </div>
+    </div>
+}

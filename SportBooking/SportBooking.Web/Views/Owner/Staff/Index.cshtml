@@ -1,0 +1,65 @@
+@model StaffListViewModel
+@{
+    ViewData["Title"] = "Nhân viên";
+    ViewData["OwnerFacilityId"] = Model.FacilityId;
+}
+
+<nav class="owner-breadcrumb" aria-label="Điều hướng nhân viên">
+    <a asp-controller="Facilities" asp-action="Details" asp-route-id="@Model.FacilityId">← Hồ sơ cơ sở</a>
+</nav>
+<header class="owner-page-header owner-page-header-details">
+    <div>
+        <h1>Nhân viên</h1>
+        <p class="owner-location">@Model.FacilityName</p>
+    </div>
+    <a asp-action="Create" asp-route-id="@Model.FacilityId" class="btn owner-button-primary">Thêm nhân viên</a>
+</header>
+
+<section class="owner-panel" aria-label="Danh sách nhân viên">
+    @if (Model.Assignments.Count == 0)
+    {
+        <div class="owner-empty">
+            <h2>Cơ sở chưa có nhân viên</h2>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table owner-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Nhân viên</th>
+                        <th scope="col">Mã nhân viên</th>
+                        <th scope="col">Vị trí</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var assignment in Model.Assignments)
+                    {
+                        var style = assignment.Status switch
+                        {
+                            FacilityStaffStatus.Active => "is-active",
+                            FacilityStaffStatus.Suspended => "is-suspended",
+                            _ => "is-inactive"
+                        };
+                        <tr>
+                            <th scope="row">
+                                <span class="owner-facility-name">@assignment.FullName</span>
+                                <span class="owner-location text-break">@assignment.Email</span>
+                            </th>
+                            <td>@assignment.EmployeeCode</td>
+                            <td>@(assignment.Position ?? "—")</td>
+                            <td><span class="owner-status @style">@FacilityStaffStatus.Label(assignment.Status)</span></td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@assignment.FacilityStaffId" asp-route-facilityId="@Model.FacilityId"
+                                   class="btn owner-button-secondary text-nowrap">Sửa phân công</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
